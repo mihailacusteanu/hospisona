@@ -44,6 +44,22 @@ defmodule HospisonaWeb.KudosBoardLive do
 
   @impl true
   def mount(_params, _session, socket) do
-    {:ok, stream(socket, :board, Kudos.weekly_board(), dom_id: &"kudos-board-row-#{&1.user.id}")}
+    if connected?(socket), do: Kudos.subscribe()
+
+    {:ok, stream_board(socket)}
+  end
+
+  @impl true
+  def handle_info({:kudos_given, _counts_only}, socket) do
+    {:noreply, stream_board(socket)}
+  end
+
+  # Re-streaming with reset: true replaces the rows in ranked order, so a
+  # live kudos re-ranks the open board without a refresh.
+  defp stream_board(socket) do
+    stream(socket, :board, Kudos.weekly_board(),
+      dom_id: &"kudos-board-row-#{&1.user.id}",
+      reset: true
+    )
   end
 end

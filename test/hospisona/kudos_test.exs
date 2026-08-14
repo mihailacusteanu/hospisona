@@ -75,6 +75,38 @@ defmodule Hospisona.KudosTest do
     end
   end
 
+  describe "give_kudos/2 broadcasts" do
+    # The kudos topic is shared app-wide, so these assertions pin the
+    # receiver id — concurrent async tests broadcast on the same topic.
+    test "broadcasts a counts-only kudos_given event to subscribers" do
+      scope = user_scope_fixture()
+      receiver = user_fixture()
+      receiver_id = receiver.id
+
+      Kudos.subscribe()
+      assert {:ok, %Kudo{}} = Kudos.give_kudos(scope, receiver)
+
+      assert_receive {:kudos_given, %{receiver_id: ^receiver_id} = payload}
+      assert payload == %{receiver_id: receiver_id}
+    end
+
+    test "does not broadcast when the give is rejected" do
+      scope = user_scope_fixture()
+      receiver = user_fixture()
+      receiver_id = receiver.id
+      giver_id = scope.user.id
+
+      for _ <- 1..3, do: kudo_fixture(scope.user, receiver)
+
+      Kudos.subscribe()
+      assert {:error, :self_kudos} = Kudos.give_kudos(scope, scope.user)
+      assert {:error, :budget_exhausted} = Kudos.give_kudos(scope, receiver)
+
+      refute_receive {:kudos_given, %{receiver_id: ^giver_id}}
+      refute_receive {:kudos_given, %{receiver_id: ^receiver_id}}
+    end
+  end
+
   describe "remaining_budget/1" do
     test "starts at 3 for a user who has given no kudos" do
       scope = user_scope_fixture()

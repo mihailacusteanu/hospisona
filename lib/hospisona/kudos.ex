@@ -16,11 +16,22 @@ defmodule Hospisona.Kudos do
   alias Hospisona.Repo
 
   @weekly_budget 3
+  @topic "kudos"
 
   @doc """
   How many kudos each user may give per calendar week.
   """
   def weekly_budget, do: @weekly_budget
+
+  @doc """
+  Subscribes the caller to kudos events on the shared `kudos` topic.
+
+  Successful gives broadcast `{:kudos_given, %{receiver_id: id}}` — counts
+  only, the giver is never part of the payload.
+  """
+  def subscribe do
+    Phoenix.PubSub.subscribe(Hospisona.PubSub, @topic)
+  end
 
   @doc """
   Gives one kudos from the scoped user to the receiver.
@@ -36,15 +47,26 @@ defmodule Hospisona.Kudos do
   def give_kudos(%Scope{user: %{id: user_id}}, %{id: user_id}), do: {:error, :self_kudos}
 
   def give_kudos(%Scope{user: giver} = scope, receiver) do
-    Repo.transaction(fn ->
-      lock_giver(giver)
+    result =
+      Repo.transaction(fn ->
+        lock_giver(giver)
 
-      if remaining_budget(scope) > 0 do
-        insert_kudo(giver, receiver)
-      else
-        Repo.rollback(:budget_exhausted)
-      end
-    end)
+        if remaining_budget(scope) > 0 do
+          insert_kudo(giver, receiver)
+        else
+          Repo.rollback(:budget_exhausted)
+        end
+      end)
+
+    with {:ok, kudo} <- result do
+      Phoenix.PubSub.broadcast(
+        Hospisona.PubSub,
+        @topic,
+        {:kudos_given, %{receiver_id: receiver.id}}
+      )
+
+      {:ok, kudo}
+    end
   end
 
   # Serializes concurrent gives from the same user: locking the kudos rows

@@ -66,6 +66,57 @@ defmodule HospisonaWeb.KudosBoardLiveTest do
              )
     end
 
+    test "updates a colleague's count and position live when they receive kudos", %{conn: conn} do
+      viewer = user_fixture(%{name: "Vera Viewer"})
+      giver = user_fixture(%{name: "Grace Giver"})
+      star = user_fixture(%{name: "Sam Star"})
+      climber = user_fixture(%{name: "Cleo Climber"})
+
+      for _ <- 1..2, do: kudo_fixture(giver, star)
+      kudo_fixture(giver, climber)
+
+      conn = log_in_user(conn, viewer)
+      {:ok, lv, html} = live(conn, ~p"/kudos")
+
+      {star_pos, _} = :binary.match(html, "kudos-board-row-#{star.id}")
+      {climber_pos, _} = :binary.match(html, "kudos-board-row-#{climber.id}")
+      assert star_pos < climber_pos
+
+      second_giver = user_fixture(%{name: "Gil Giver"})
+
+      for _ <- 1..2 do
+        {:ok, _} = Hospisona.Kudos.give_kudos(user_scope_fixture(second_giver), climber)
+      end
+
+      html = render(lv)
+
+      assert has_element?(
+               lv,
+               ~s|#kudos-board-row-#{climber.id} [data-role="kudos-count"]|,
+               "3"
+             )
+
+      {star_pos, _} = :binary.match(html, "kudos-board-row-#{star.id}")
+      {climber_pos, _} = :binary.match(html, "kudos-board-row-#{climber.id}")
+      assert climber_pos < star_pos
+    end
+
+    test "the live update never reveals who gave the kudos", %{conn: conn} do
+      viewer = user_fixture(%{name: "Vera Viewer"})
+      giver = user_fixture(%{name: "Grace Giver"})
+      receiver = user_fixture(%{name: "Sam Star"})
+
+      conn = log_in_user(conn, viewer)
+      {:ok, lv, _html} = live(conn, ~p"/kudos")
+
+      {:ok, _} = Hospisona.Kudos.give_kudos(user_scope_fixture(giver), receiver)
+
+      render(lv)
+
+      assert has_element?(lv, ~s|#kudos-board-row-#{receiver.id} [data-role="kudos-count"]|, "1")
+      refute has_element?(lv, "#kudos-board-row-#{receiver.id}", "Grace Giver")
+    end
+
     test "never reveals who gave any kudos", %{conn: conn} do
       giver = user_fixture(%{name: "Grace Giver"})
       receiver = user_fixture(%{name: "Sam Star"})
