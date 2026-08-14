@@ -35,3 +35,8 @@ hospisona-*.tar
 npm-debug.log
 /assets/node_modules/
 
+
+# gherkin2llm working files: tracked snapshots are committed deliberately
+# (see git update-index --skip-worktree); day-to-day churn stays out of status
+/features/
+/.gherkin2llm.json
