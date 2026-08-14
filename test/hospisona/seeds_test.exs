@@ -3,6 +3,8 @@ defmodule Hospisona.SeedsTest do
 
   alias Hospisona.Accounts
   alias Hospisona.Accounts.User
+  alias Hospisona.Chat
+  alias Hospisona.Chat.Conversation
   alias Hospisona.Seeds
 
   # The shared demo password documented in the README.
@@ -40,6 +42,24 @@ defmodule Hospisona.SeedsTest do
       Seeds.run()
 
       assert Repo.aggregate(User, :count) == 7
+    end
+
+    test "creates a single public channel with every staff member in it" do
+      Seeds.run()
+
+      assert %Conversation{type: :channel} = channel = Chat.get_public_channel()
+      assert Repo.aggregate(from(c in Conversation, where: c.type == :channel), :count) == 1
+
+      for user <- Repo.all(User) do
+        assert Chat.member?(channel, user)
+      end
+    end
+
+    test "running seeds twice keeps a single public channel" do
+      Seeds.run()
+      Seeds.run()
+
+      assert Repo.aggregate(from(c in Conversation, where: c.type == :channel), :count) == 1
     end
   end
 end

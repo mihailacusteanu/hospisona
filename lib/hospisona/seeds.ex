@@ -10,6 +10,7 @@ defmodule Hospisona.Seeds do
 
   alias Hospisona.Accounts
   alias Hospisona.Accounts.User
+  alias Hospisona.Chat
   alias Hospisona.Repo
 
   @shared_password "hospitality123"
@@ -25,7 +26,8 @@ defmodule Hospisona.Seeds do
   ]
 
   @doc """
-  Inserts the staff roster, skipping any user whose email already exists.
+  Inserts the staff roster, skipping any user whose email already exists,
+  and puts every staff member into the single public channel.
   """
   def run do
     for attrs <- @staff, is_nil(Repo.get_by(User, email: attrs.email)) do
@@ -36,5 +38,11 @@ defmodule Hospisona.Seeds do
 
       user
     end
+
+    for user <- Repo.all(User) do
+      {:ok, _channel} = Chat.join_public_channel(user)
+    end
+
+    :ok
   end
 end

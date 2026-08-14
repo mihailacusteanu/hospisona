@@ -12,11 +12,34 @@ defmodule HospisonaWeb.ChatLive do
       <div id="chat" class="mx-auto max-w-4xl">
         <.header>
           Chat
-          <:subtitle>Direct messages with your colleagues.</:subtitle>
+          <:subtitle>The public channel and direct messages with your colleagues.</:subtitle>
         </.header>
 
         <div class="mt-6 grid grid-cols-1 gap-6 md:grid-cols-[15rem_1fr]">
           <aside>
+            <div :if={@public_channel} class="mb-6">
+              <h2 class="mb-2 text-xs font-semibold uppercase tracking-wide text-base-content/60">
+                Channels
+              </h2>
+              <.link
+                id="public-channel"
+                patch={~p"/chat/#{@public_channel.id}"}
+                class={[
+                  "block w-full rounded-lg px-3 py-2 text-left transition-colors cursor-pointer",
+                  "hover:bg-base-200",
+                  if(@conversation && @conversation.id == @public_channel.id,
+                    do: "bg-base-200 font-semibold",
+                    else: "bg-transparent"
+                  )
+                ]}
+              >
+                <span class="block truncate text-sm"># Everyone</span>
+                <span class="block truncate text-xs text-base-content/60">
+                  The whole team, in one place
+                </span>
+              </.link>
+            </div>
+
             <h2 class="mb-2 text-xs font-semibold uppercase tracking-wide text-base-content/60">
               Colleagues
             </h2>
@@ -54,7 +77,7 @@ defmodule HospisonaWeb.ChatLive do
           >
             <header class="border-b border-base-300 px-4 py-3">
               <p class="text-sm font-semibold">
-                {(@other_user && (@other_user.name || @other_user.email)) || "Just you"}
+                {conversation_title(@conversation, @other_user)}
               </p>
             </header>
 
@@ -70,6 +93,12 @@ defmodule HospisonaWeb.ChatLive do
                   )
                 ]}
               >
+                <p
+                  :if={@conversation.type == :channel && message.user_id != @current_scope.user.id}
+                  class="mb-1 text-xs font-semibold opacity-70"
+                >
+                  {Map.get(@user_names, message.user_id, "Colleague")}
+                </p>
                 <p class="whitespace-pre-wrap break-words">{message.body}</p>
                 <p class="mt-1 text-right text-[0.65rem] opacity-70">
                   <time datetime={message.inserted_at}>
@@ -89,7 +118,7 @@ defmodule HospisonaWeb.ChatLive do
                 <.input
                   field={@message_form[:body]}
                   type="text"
-                  placeholder={"Message #{(@other_user && (@other_user.name || @other_user.email)) || "yourself"}"}
+                  placeholder={"Message #{message_target(@conversation, @other_user)}"}
                   autocomplete="off"
                 />
               </div>
@@ -113,10 +142,13 @@ defmodule HospisonaWeb.ChatLive do
   @impl true
   def mount(_params, _session, socket) do
     colleagues = Accounts.list_colleagues(socket.assigns.current_scope)
+    me = socket.assigns.current_scope.user
+    user_names = Map.new([me | colleagues], &{&1.id, &1.name || &1.email})
 
     {:ok,
      socket
      |> assign(colleagues: colleagues, conversation: nil, other_user: nil)
+     |> assign(public_channel: Chat.get_public_channel(), user_names: user_names)
      |> assign(:message_form, new_message_form())
      |> stream(:messages, [])}
   end
@@ -131,9 +163,12 @@ defmodule HospisonaWeb.ChatLive do
       Chat.subscribe_conversation(scope, conversation)
     end
 
+    other_user =
+      if conversation.type == :dm, do: Chat.other_member(scope, conversation)
+
     {:noreply,
      socket
-     |> assign(conversation: conversation, other_user: Chat.other_member(scope, conversation))
+     |> assign(conversation: conversation, other_user: other_user)
      |> assign(:message_form, new_message_form())
      |> stream(:messages, Chat.list_messages(scope, conversation), reset: true)}
   end
@@ -184,5 +219,17 @@ defmodule HospisonaWeb.ChatLive do
 
   defp new_message_form do
     to_form(Chat.change_message(%Message{}))
+  end
+
+  defp conversation_title(%{type: :channel}, _other_user), do: "# Everyone"
+
+  defp conversation_title(_conversation, other_user) do
+    (other_user && (other_user.name || other_user.email)) || "Just you"
+  end
+
+  defp message_target(%{type: :channel}, _other_user), do: "everyone"
+
+  defp message_target(_conversation, other_user) do
+    (other_user && (other_user.name || other_user.email)) || "yourself"
   end
 end

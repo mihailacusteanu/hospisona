@@ -3,6 +3,7 @@ defmodule HospisonaWeb.UserLive.Registration do
 
   alias Hospisona.Accounts
   alias Hospisona.Accounts.User
+  alias Hospisona.Chat
 
   @impl true
   def render(assigns) do
@@ -76,6 +77,8 @@ defmodule HospisonaWeb.UserLive.Registration do
   def handle_event("save", %{"user" => user_params}, socket) do
     case Accounts.register_user(user_params) do
       {:ok, user} ->
+        {:ok, _channel} = Chat.join_public_channel(user)
+
         # Re-render the submitted values and trigger a regular form POST to
         # the session controller, which logs the new user in.
         changeset =

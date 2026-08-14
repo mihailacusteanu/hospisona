@@ -108,6 +108,56 @@ defmodule HospisonaWeb.ChatLiveTest do
     end
   end
 
+  describe "public channel" do
+    test "appears in the sidebar and opens on click", %{conn: conn} do
+      me = user_fixture()
+      {:ok, channel} = Chat.join_public_channel(me)
+
+      conn = log_in_user(conn, me)
+      {:ok, lv, _html} = live(conn, ~p"/chat")
+
+      lv |> element("#public-channel") |> render_click()
+
+      assert_patch(lv, ~p"/chat/#{channel.id}")
+      assert has_element?(lv, "#conversation", "Everyone")
+    end
+
+    test "a message posted to the channel is seen by everyone in the org", %{conn: conn} do
+      poster = user_fixture()
+      reader = user_fixture()
+      {:ok, _channel} = Chat.join_public_channel(poster)
+      {:ok, channel} = Chat.join_public_channel(reader)
+
+      reader_conn = log_in_user(conn, reader)
+      {:ok, reader_lv, _html} = live(reader_conn, ~p"/chat/#{channel.id}")
+
+      poster_conn = log_in_user(conn, poster)
+      {:ok, poster_lv, _html} = live(poster_conn, ~p"/chat/#{channel.id}")
+
+      poster_lv
+      |> form("#message-form", message: %{body: "staff meeting at 4pm"})
+      |> render_submit()
+
+      assert has_element?(poster_lv, "#messages", "staff meeting at 4pm")
+      assert has_element?(reader_lv, "#messages", "staff meeting at 4pm")
+    end
+
+    test "channel messages show who wrote them", %{conn: conn} do
+      me = user_fixture()
+      chef = user_fixture(%{name: "Marco Rossi"})
+      {:ok, _channel} = Chat.join_public_channel(me)
+      {:ok, channel} = Chat.join_public_channel(chef)
+
+      {:ok, _message} =
+        Chat.send_message(user_scope_fixture(chef), channel, %{body: "menu changes today"})
+
+      conn = log_in_user(conn, me)
+      {:ok, lv, _html} = live(conn, ~p"/chat/#{channel.id}")
+
+      assert has_element?(lv, "#messages", "Marco Rossi")
+    end
+  end
+
   describe "dms are private" do
     test "a third user cannot open a dm between two colleagues", %{conn: conn} do
       dm = conversation_fixture([user_fixture(), user_fixture()])

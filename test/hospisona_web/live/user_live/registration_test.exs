@@ -58,6 +58,22 @@ defmodule HospisonaWeb.UserLive.RegistrationTest do
       assert html_response(conn, 200)
     end
 
+    test "adds the new user to the public channel automatically", %{conn: conn} do
+      {:ok, lv, _html} = live(conn, ~p"/users/register")
+
+      email = unique_user_email()
+
+      lv
+      |> form("#registration_form",
+        user: %{"email" => email, "password" => valid_user_password()}
+      )
+      |> render_submit()
+
+      user = Hospisona.Accounts.get_user_by_email(email)
+      assert %Hospisona.Chat.Conversation{} = channel = Hospisona.Chat.get_public_channel()
+      assert Hospisona.Chat.member?(channel, user)
+    end
+
     test "renders errors for a too short password", %{conn: conn} do
       {:ok, lv, _html} = live(conn, ~p"/users/register")
 

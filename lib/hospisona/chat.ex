@@ -71,6 +71,40 @@ defmodule Hospisona.Chat do
   end
 
   @doc """
+  Returns the single public channel conversation, or nil when it has not
+  been created yet.
+  """
+  def get_public_channel do
+    Conversation
+    |> where(type: :channel)
+    |> Repo.one()
+  end
+
+  @doc """
+  Adds the user to the public channel, creating the channel the first time.
+
+  Everyone belongs to the public channel: the seeds join the whole staff
+  roster and registration joins each new user. Safe to call repeatedly —
+  an existing membership is left untouched.
+  """
+  def join_public_channel(%User{} = user) do
+    channel = get_public_channel() || create_public_channel!()
+    now = DateTime.utc_now(:second)
+
+    Repo.insert_all(
+      ConversationMember,
+      [%{conversation_id: channel.id, user_id: user.id, inserted_at: now, updated_at: now}],
+      on_conflict: :nothing
+    )
+
+    {:ok, channel}
+  end
+
+  defp create_public_channel! do
+    Repo.insert!(Conversation.changeset(%Conversation{}, %{type: :channel}))
+  end
+
+  @doc """
   Gets a conversation the scoped user is a member of.
 
   Raises `Ecto.NoResultsError` if the conversation does not exist or the

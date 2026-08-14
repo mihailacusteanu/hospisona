@@ -156,6 +156,58 @@ defmodule Hospisona.ChatTest do
     end
   end
 
+  describe "get_public_channel/0" do
+    test "returns nil when no public channel exists" do
+      assert Chat.get_public_channel() == nil
+    end
+
+    test "returns the public channel" do
+      channel = conversation_fixture([user_fixture()], type: :channel)
+
+      assert %Conversation{id: id, type: :channel} = Chat.get_public_channel()
+      assert id == channel.id
+    end
+
+    test "ignores dm conversations" do
+      conversation_fixture([user_fixture(), user_fixture()])
+
+      assert Chat.get_public_channel() == nil
+    end
+  end
+
+  describe "join_public_channel/1" do
+    test "creates the public channel on first join and adds the user as member" do
+      alice = user_fixture()
+
+      assert {:ok, %Conversation{type: :channel} = channel} = Chat.join_public_channel(alice)
+      assert Chat.member?(channel, alice)
+    end
+
+    test "later joiners land in the same single channel" do
+      alice = user_fixture()
+      bob = user_fixture()
+
+      {:ok, channel} = Chat.join_public_channel(alice)
+      assert {:ok, %Conversation{id: same_id}} = Chat.join_public_channel(bob)
+
+      assert same_id == channel.id
+      assert Chat.member?(channel, alice)
+      assert Chat.member?(channel, bob)
+      assert Repo.aggregate(Conversation, :count) == 1
+    end
+
+    test "joining twice does not duplicate the membership or fail" do
+      alice = user_fixture()
+
+      {:ok, channel} = Chat.join_public_channel(alice)
+      assert {:ok, %Conversation{id: same_id}} = Chat.join_public_channel(alice)
+
+      assert same_id == channel.id
+
+      assert Repo.aggregate(Hospisona.Chat.ConversationMember, :count) == 1
+    end
+  end
+
   describe "other_member/2" do
     test "returns the colleague on the other side of a dm" do
       alice = user_fixture()
