@@ -36,6 +36,23 @@ defmodule HospisonaWeb.AppNavigationTest do
       assert has_element?(lv, "header", user.email)
     end
 
+    test "shows my name instead of my email when I have one", %{conn: conn} do
+      user = user_fixture(name: "Ana Petrescu", job_title: "Front Desk Receptionist")
+      conn = log_in_user(conn, user)
+
+      {:ok, lv, _html} = live(conn, ~p"/feed")
+
+      assert has_element?(lv, "header", "Ana Petrescu")
+      refute has_element?(lv, "header", user.email)
+    end
+
+    test "falls back to my email when I have no name", %{conn: conn, user: user} do
+      {:ok, lv, _html} = live(conn, ~p"/feed")
+
+      assert is_nil(user.name)
+      assert has_element?(lv, "header", user.email)
+    end
+
     test "lets me log out from the navigation", %{conn: conn} do
       {:ok, lv, _html} = live(conn, ~p"/feed")
 

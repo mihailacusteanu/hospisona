@@ -24,7 +24,7 @@ defmodule HospisonaWeb.SeededStaffLoginTest do
       assert redirected_to(conn) == ~p"/feed"
 
       conn = get(conn, ~p"/feed")
-      assert html_response(conn, 200) =~ user.email
+      assert html_response(conn, 200) =~ user.name
     end
   end
 end

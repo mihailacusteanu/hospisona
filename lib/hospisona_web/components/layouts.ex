@@ -64,7 +64,7 @@ defmodule HospisonaWeb.Layouts do
 
       <ul :if={@current_scope} class="ml-auto flex items-center gap-3">
         <li class="hidden text-sm text-base-content/70 sm:block">
-          {@current_scope.user.email}
+          {@current_scope.user.name || @current_scope.user.email}
         </li>
         <li>
           <.link
