@@ -57,6 +57,25 @@ defmodule Hospisona.Accounts.User do
   end
 
   @doc """
+  A user changeset for registering a new account with an email and password.
+
+  Accounts registered this way are confirmed immediately: password
+  registration performs no email verification, and confirming here keeps
+  magic link log in safe for these users (see the "Mixing magic link and
+  password registration" section of `mix help phx.gen.auth`).
+
+  Supports the same options as `email_changeset/3` and `password_changeset/3`.
+  """
+  def registration_changeset(user, attrs, opts \\ []) do
+    user
+    |> email_changeset(attrs, opts)
+    |> cast(attrs, [:password])
+    |> validate_confirmation(:password, message: "does not match password")
+    |> validate_password(opts)
+    |> put_change(:confirmed_at, DateTime.utc_now(:second))
+  end
+
+  @doc """
   A user changeset for changing the password.
 
   It is important to validate the length of the password, as long passwords may

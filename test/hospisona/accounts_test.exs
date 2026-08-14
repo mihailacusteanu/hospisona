@@ -49,10 +49,10 @@ defmodule Hospisona.AccountsTest do
   end
 
   describe "register_user/1" do
-    test "requires email to be set" do
+    test "requires email and password to be set" do
       {:error, changeset} = Accounts.register_user(%{})
 
-      assert %{email: ["can't be blank"]} = errors_on(changeset)
+      assert %{email: ["can't be blank"], password: ["can't be blank"]} = errors_on(changeset)
     end
 
     test "validates email when given" do
@@ -77,13 +77,21 @@ defmodule Hospisona.AccountsTest do
       assert "has already been taken" in errors_on(changeset).email
     end
 
-    test "registers users without password" do
+    test "validates password when given" do
+      {:error, changeset} =
+        Accounts.register_user(%{email: unique_user_email(), password: "short"})
+
+      assert "should be at least 12 character(s)" in errors_on(changeset).password
+    end
+
+    test "registers users with a hashed password and confirms them" do
       email = unique_user_email()
       {:ok, user} = Accounts.register_user(valid_user_attributes(email: email))
       assert user.email == email
-      assert is_nil(user.hashed_password)
-      assert is_nil(user.confirmed_at)
+      assert is_binary(user.hashed_password)
+      refute is_nil(user.confirmed_at)
       assert is_nil(user.password)
+      assert Accounts.get_user_by_email_and_password(email, valid_user_password())
     end
   end
 

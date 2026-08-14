@@ -56,7 +56,9 @@ defmodule HospisonaWeb.UserLive.LoginTest do
 
       conn = submit_form(form, conn)
 
-      assert redirected_to(conn) == ~p"/"
+      # logged in and redirected into the app
+      assert redirected_to(conn) == ~p"/feed"
+      assert get_session(conn, :user_token)
     end
 
     test "redirects to login page with a flash error if credentials are invalid", %{

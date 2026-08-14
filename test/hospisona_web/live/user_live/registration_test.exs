@@ -17,7 +17,7 @@ defmodule HospisonaWeb.UserLive.RegistrationTest do
         conn
         |> log_in_user(user_fixture())
         |> live(~p"/users/register")
-        |> follow_redirect(conn, ~p"/")
+        |> follow_redirect(conn, ~p"/feed")
 
       assert {:ok, _conn} = result
     end
@@ -36,18 +36,39 @@ defmodule HospisonaWeb.UserLive.RegistrationTest do
   end
 
   describe "register user" do
-    test "creates account but does not log in", %{conn: conn} do
+    test "creates account with email and password and logs the user in", %{conn: conn} do
       {:ok, lv, _html} = live(conn, ~p"/users/register")
 
       email = unique_user_email()
-      form = form(lv, "#registration_form", user: valid_user_attributes(email: email))
 
-      {:ok, _lv, html} =
-        render_submit(form)
-        |> follow_redirect(conn, ~p"/users/log-in")
+      form =
+        form(lv, "#registration_form",
+          user: %{"email" => email, "password" => valid_user_password()}
+        )
 
-      assert html =~
-               ~r/An email was sent to .*, please access it to confirm your account/
+      render_submit(form)
+      conn = follow_trigger_action(form, conn)
+
+      assert redirected_to(conn) == ~p"/feed"
+      assert get_session(conn, :user_token)
+
+      # the account exists and is immediately usable in the app
+      assert Hospisona.Accounts.get_user_by_email(email)
+      conn = get(conn, ~p"/feed")
+      assert html_response(conn, 200)
+    end
+
+    test "renders errors for a too short password", %{conn: conn} do
+      {:ok, lv, _html} = live(conn, ~p"/users/register")
+
+      result =
+        lv
+        |> form("#registration_form",
+          user: %{"email" => unique_user_email(), "password" => "short"}
+        )
+        |> render_submit()
+
+      assert result =~ "should be at least 12 character(s)"
     end
 
     test "renders errors for duplicated email", %{conn: conn} do
@@ -58,7 +79,7 @@ defmodule HospisonaWeb.UserLive.RegistrationTest do
       result =
         lv
         |> form("#registration_form",
-          user: %{"email" => user.email}
+          user: %{"email" => user.email, "password" => valid_user_password()}
         )
         |> render_submit()
 
