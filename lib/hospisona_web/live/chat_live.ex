@@ -17,6 +17,8 @@ defmodule HospisonaWeb.ChatLive do
           <:subtitle>The public channel and direct messages with your colleagues.</:subtitle>
         </.header>
 
+        <.kudos_budget kudos_left={@kudos_left} />
+
         <div class="mt-6 grid grid-cols-1 gap-6 md:grid-cols-[15rem_1fr]">
           <aside>
             <div :if={@conversations != []} class="mb-6">
@@ -177,6 +179,7 @@ defmodule HospisonaWeb.ChatLive do
      socket
      |> assign(colleagues: colleagues, conversation: nil, other_user: nil)
      |> assign(user_names: user_names)
+     |> assign(:kudos_left, Kudos.remaining_budget(socket.assigns.current_scope))
      |> assign(online_ids: Presence.online_user_ids())
      |> assign_conversations()
      |> assign(:message_form, new_message_form())
@@ -224,10 +227,21 @@ defmodule HospisonaWeb.ChatLive do
   def handle_event("give_kudos", _params, socket) do
     case Kudos.give_kudos(socket.assigns.current_scope, socket.assigns.other_user) do
       {:ok, _kudo} ->
-        {:noreply, put_flash(socket, :info, "Kudos sent 🙌 — the giver stays anonymous.")}
+        {:noreply,
+         socket
+         |> assign(:kudos_left, Kudos.remaining_budget(socket.assigns.current_scope))
+         |> put_flash(:info, "Kudos sent 🙌 — the giver stays anonymous.")}
 
       {:error, :self_kudos} ->
         {:noreply, put_flash(socket, :error, "You cannot give kudos to yourself.")}
+
+      {:error, :budget_exhausted} ->
+        {:noreply,
+         put_flash(
+           socket,
+           :error,
+           "You've spent all #{Kudos.weekly_budget()} kudos for this week — your budget resets on Monday."
+         )}
     end
   end
 

@@ -14,19 +14,54 @@ defmodule Hospisona.Kudos do
   alias Hospisona.Kudos.Kudo
   alias Hospisona.Repo
 
+  @weekly_budget 3
+
+  @doc """
+  How many kudos each user may give per calendar week.
+  """
+  def weekly_budget, do: @weekly_budget
+
   @doc """
   Gives one kudos from the scoped user to the receiver.
 
   Returns `{:error, :self_kudos}` when the receiver is the scoped user —
   there is no way to give kudos to yourself.
+
+  Returns `{:error, :budget_exhausted}` when the scoped user has already
+  given #{@weekly_budget} kudos this calendar week.
   """
   def give_kudos(%Scope{user: %{id: user_id}}, %{id: user_id}), do: {:error, :self_kudos}
 
-  def give_kudos(%Scope{user: giver}, receiver) do
-    %Kudo{giver_id: giver.id, receiver_id: receiver.id}
-    |> Ecto.Changeset.change()
-    |> Ecto.Changeset.check_constraint(:receiver_id, name: :no_self_kudos)
-    |> Repo.insert()
+  def give_kudos(%Scope{user: giver} = scope, receiver) do
+    if remaining_budget(scope) > 0 do
+      %Kudo{giver_id: giver.id, receiver_id: receiver.id}
+      |> Ecto.Changeset.change()
+      |> Ecto.Changeset.check_constraint(:receiver_id, name: :no_self_kudos)
+      |> Repo.insert()
+    else
+      {:error, :budget_exhausted}
+    end
+  end
+
+  @doc """
+  How many kudos the scoped user has left to give this calendar week.
+
+  The week resets at midnight UTC between Sunday and Monday. The budget is
+  computed from the kudos inserted this week — no stored counters to drift.
+  """
+  def remaining_budget(%Scope{user: %{id: user_id}}) do
+    given =
+      Kudo
+      |> where([k], k.giver_id == ^user_id and k.inserted_at >= ^week_start())
+      |> Repo.aggregate(:count)
+
+    max(@weekly_budget - given, 0)
+  end
+
+  defp week_start do
+    Date.utc_today()
+    |> Date.beginning_of_week()
+    |> DateTime.new!(~T[00:00:00], "Etc/UTC")
   end
 
   @doc """

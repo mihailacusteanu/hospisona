@@ -86,6 +86,7 @@ defmodule HospisonaWeb do
       import Phoenix.HTML
       # Core UI components
       import HospisonaWeb.CoreComponents
+      import HospisonaWeb.KudosComponents
 
       # Common modules used in templates
       alias Phoenix.LiveView.JS

@@ -16,6 +16,8 @@ defmodule HospisonaWeb.FeedLive do
           <:subtitle>What's happening across the company.</:subtitle>
         </.header>
 
+        <.kudos_budget kudos_left={@kudos_left} />
+
         <.form
           for={@post_form}
           id="post-form"
@@ -101,6 +103,7 @@ defmodule HospisonaWeb.FeedLive do
     {:ok,
      socket
      |> assign(:post_form, new_post_form())
+     |> assign(:kudos_left, Kudos.remaining_budget(socket.assigns.current_scope))
      |> stream(:posts, Feed.list_posts(socket.assigns.current_scope))}
   end
 
@@ -134,10 +137,21 @@ defmodule HospisonaWeb.FeedLive do
 
     case Kudos.give_kudos(socket.assigns.current_scope, receiver) do
       {:ok, _kudo} ->
-        {:noreply, put_flash(socket, :info, "Kudos sent 🙌 — the giver stays anonymous.")}
+        {:noreply,
+         socket
+         |> assign(:kudos_left, Kudos.remaining_budget(socket.assigns.current_scope))
+         |> put_flash(:info, "Kudos sent 🙌 — the giver stays anonymous.")}
 
       {:error, :self_kudos} ->
         {:noreply, put_flash(socket, :error, "You cannot give kudos to yourself.")}
+
+      {:error, :budget_exhausted} ->
+        {:noreply,
+         put_flash(
+           socket,
+           :error,
+           "You've spent all #{Kudos.weekly_budget()} kudos for this week — your budget resets on Monday."
+         )}
     end
   end
 
