@@ -1,0 +1,126 @@
+{
+  "dependencies": {
+    "features/seeded_hospitality_staff.feature": [
+      "features/user_authentication.feature"
+    ],
+    "features/app_navigation.feature": [
+      "features/user_authentication.feature"
+    ],
+    "features/unified_conversation_model.feature": [
+      "features/user_authentication.feature"
+    ],
+    "features/public_channel.feature": [
+      "features/unified_conversation_model.feature",
+      "features/seeded_hospitality_staff.feature"
+    ],
+    "features/direct_messages.feature": [
+      "features/unified_conversation_model.feature"
+    ],
+    "features/conversation_list.feature": [
+      "features/public_channel.feature",
+      "features/direct_messages.feature"
+    ],
+    "features/real_time_message_delivery.feature": [
+      "features/public_channel.feature",
+      "features/direct_messages.feature"
+    ],
+    "features/online_presence.feature": [
+      "features/conversation_list.feature"
+    ],
+    "features/company_feed_posts.feature": [
+      "features/app_navigation.feature"
+    ],
+    "features/post_reactions.feature": [
+      "features/company_feed_posts.feature"
+    ],
+    "features/giving_kudos.feature": [
+      "features/company_feed_posts.feature",
+      "features/direct_messages.feature"
+    ],
+    "features/weekly_kudos_budget.feature": [
+      "features/giving_kudos.feature"
+    ],
+    "features/kudos_board.feature": [
+      "features/weekly_kudos_budget.feature"
+    ]
+  },
+  "features": {
+    "features/user_authentication.feature": {
+      "milestone": "cda91a0b-297b-4ac8-8fa4-21c8c2ea9f7c",
+      "uuid": "cdc03502-f2c3-40be-98e0-f9fc3704afb1"
+    },
+    "features/seeded_hospitality_staff.feature": {
+      "milestone": "cda91a0b-297b-4ac8-8fa4-21c8c2ea9f7c",
+      "uuid": "045e259c-5ec4-478e-8957-cad5ca822396"
+    },
+    "features/app_navigation.feature": {
+      "milestone": "cda91a0b-297b-4ac8-8fa4-21c8c2ea9f7c",
+      "uuid": "560292ee-63a5-4779-ba9b-dbc2ea54064a"
+    },
+    "features/unified_conversation_model.feature": {
+      "milestone": "49496c8c-8ed9-4bf8-8cdc-41cef81d01c9",
+      "uuid": "de34fc9f-cd05-46d7-ab40-b6e463eaf660"
+    },
+    "features/public_channel.feature": {
+      "milestone": "49496c8c-8ed9-4bf8-8cdc-41cef81d01c9",
+      "uuid": "011314da-0665-4e2d-b2a6-febbff0e333e"
+    },
+    "features/direct_messages.feature": {
+      "milestone": "49496c8c-8ed9-4bf8-8cdc-41cef81d01c9",
+      "uuid": "dc36eb55-161e-4d7e-a366-f04b5f713bff"
+    },
+    "features/conversation_list.feature": {
+      "milestone": "49496c8c-8ed9-4bf8-8cdc-41cef81d01c9",
+      "uuid": "d74c8f7c-f430-4f86-91ef-1ada6965af5e"
+    },
+    "features/real_time_message_delivery.feature": {
+      "milestone": "49496c8c-8ed9-4bf8-8cdc-41cef81d01c9",
+      "uuid": "0218bbaf-80f3-4f18-b5df-0958544279bd"
+    },
+    "features/online_presence.feature": {
+      "milestone": "49496c8c-8ed9-4bf8-8cdc-41cef81d01c9",
+      "uuid": "0c9ae3a4-6086-4253-a651-b2062d7ed712"
+    },
+    "features/company_feed_posts.feature": {
+      "milestone": "8ba2482c-81a6-4624-a29a-056d8169913d",
+      "uuid": "3a9bfca9-40d5-434d-92c0-ca3408d46c67"
+    },
+    "features/post_reactions.feature": {
+      "milestone": "8ba2482c-81a6-4624-a29a-056d8169913d",
+      "uuid": "96f92629-c099-485e-ab69-b06407d0c970"
+    },
+    "features/giving_kudos.feature": {
+      "milestone": "8ba2482c-81a6-4624-a29a-056d8169913d",
+      "uuid": "d7f76174-c3b7-4d9e-acd4-f91c0e3db7aa"
+    },
+    "features/weekly_kudos_budget.feature": {
+      "milestone": "8ba2482c-81a6-4624-a29a-056d8169913d",
+      "uuid": "9e745492-af2f-43f4-b457-eec0347711f3"
+    },
+    "features/kudos_board.feature": {
+      "milestone": "8ba2482c-81a6-4624-a29a-056d8169913d",
+      "uuid": "ea0730f1-f592-403e-8657-f917e7e185a6"
+    }
+  },
+  "milestones": [
+    {
+      "ends_on": "2026-08-14",
+      "id": "cda91a0b-297b-4ac8-8fa4-21c8c2ea9f7c",
+      "name": "Milestone 1 - foundation: auth, seeds, app shell",
+      "starts_on": "2026-08-14"
+    },
+    {
+      "ends_on": "2026-08-15",
+      "id": "49496c8c-8ed9-4bf8-8cdc-41cef81d01c9",
+      "name": "Milestone 2 - comms: channel, dms, real time",
+      "starts_on": "2026-08-15"
+    },
+    {
+      "ends_on": "2026-08-16",
+      "id": "8ba2482c-81a6-4624-a29a-056d8169913d",
+      "name": "Milestone 3 - belonging: feed, reactions, kudos",
+      "starts_on": "2026-08-16"
+    }
+  ],
+  "version": 1
+}
