@@ -3,6 +3,9 @@
     "features/app_navigation.feature": [
       "features/user_authentication.feature"
     ],
+    "features/atomic_kudos_budget_enforcement.feature": [
+      "features/weekly_kudos_budget.feature"
+    ],
     "features/company_feed_posts.feature": [
       "features/app_navigation.feature"
     ],
@@ -20,6 +23,9 @@
     "features/kudos_board.feature": [
       "features/weekly_kudos_budget.feature"
     ],
+    "features/live_kudos_board.feature": [
+      "features/kudos_board.feature"
+    ],
     "features/online_presence.feature": [
       "features/conversation_list.feature"
     ],
@@ -34,6 +40,9 @@
       "features/public_channel.feature",
       "features/direct_messages.feature"
     ],
+    "features/remove_all_time_received_count.feature": [
+      "features/kudos_board.feature"
+    ],
     "features/seeded_hospitality_staff.feature": [
       "features/user_authentication.feature"
     ],
@@ -44,6 +53,10 @@
     "features/unified_conversation_model.feature": [
       "features/user_authentication.feature"
     ],
+    "features/week_boundary_in_business_timezone.feature": [
+      "features/weekly_kudos_budget.feature",
+      "features/kudos_board.feature"
+    ],
     "features/weekly_kudos_budget.feature": [
       "features/giving_kudos.feature"
     ]
@@ -53,6 +66,11 @@
       "milestone": "cda91a0b-297b-4ac8-8fa4-21c8c2ea9f7c",
       "status": "done",
       "uuid": "560292ee-63a5-4779-ba9b-dbc2ea54064a"
+    },
+    "features/atomic_kudos_budget_enforcement.feature": {
+      "milestone": "3578a2dc-3042-4c9e-88da-8f47b9fc933c",
+      "status": "done",
+      "uuid": "94d6f4eb-0c79-4dd1-ab76-6307ded17910"
     },
     "features/company_feed_posts.feature": {
       "milestone": "8ba2482c-81a6-4624-a29a-056d8169913d",
@@ -79,6 +97,11 @@
       "status": "done",
       "uuid": "ea0730f1-f592-403e-8657-f917e7e185a6"
     },
+    "features/live_kudos_board.feature": {
+      "milestone": "3578a2dc-3042-4c9e-88da-8f47b9fc933c",
+      "status": "done",
+      "uuid": "1f978dac-0312-465b-a783-10d29bbd1b30"
+    },
     "features/online_presence.feature": {
       "milestone": "49496c8c-8ed9-4bf8-8cdc-41cef81d01c9",
       "status": "done",
@@ -99,6 +122,11 @@
       "status": "done",
       "uuid": "0218bbaf-80f3-4f18-b5df-0958544279bd"
     },
+    "features/remove_all_time_received_count.feature": {
+      "milestone": "3578a2dc-3042-4c9e-88da-8f47b9fc933c",
+      "status": "done",
+      "uuid": "97ae30b7-1b55-4d0a-a9f2-8e2114483096"
+    },
     "features/seeded_hospitality_staff.feature": {
       "milestone": "cda91a0b-297b-4ac8-8fa4-21c8c2ea9f7c",
       "status": "done",
@@ -118,6 +146,11 @@
       "milestone": "cda91a0b-297b-4ac8-8fa4-21c8c2ea9f7c",
       "status": "done",
       "uuid": "cdc03502-f2c3-40be-98e0-f9fc3704afb1"
+    },
+    "features/week_boundary_in_business_timezone.feature": {
+      "milestone": "3578a2dc-3042-4c9e-88da-8f47b9fc933c",
+      "status": "in_progress",
+      "uuid": "8db84ea6-9aad-486b-bd5f-a8b6bf41c71c"
     },
     "features/weekly_kudos_budget.feature": {
       "milestone": "8ba2482c-81a6-4624-a29a-056d8169913d",
@@ -143,6 +176,12 @@
       "id": "8ba2482c-81a6-4624-a29a-056d8169913d",
       "name": "Milestone 3 - belonging: feed, reactions, kudos",
       "starts_on": "2026-08-16"
+    },
+    {
+      "ends_on": "2026-08-17",
+      "id": "3578a2dc-3042-4c9e-88da-8f47b9fc933c",
+      "name": "Milestone 4 - hardening and polish from reviews",
+      "starts_on": "2026-08-17"
     }
   ],
   "version": 1
