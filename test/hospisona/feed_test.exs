@@ -35,10 +35,9 @@ defmodule Hospisona.FeedTest do
       scope = user_scope_fixture()
       :ok = Feed.subscribe()
 
-      {:ok, post} = Feed.create_post(scope, %{body: "Big news"})
+      {:ok, %Post{id: post_id}} = Feed.create_post(scope, %{body: "Big news"})
 
-      assert_receive {:post_created, %Post{id: post_id}}
-      assert post_id == post.id
+      assert_receive {:post_created, %Post{id: ^post_id}}
     end
   end
 
