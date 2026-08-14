@@ -93,6 +93,49 @@ defmodule Hospisona.KudosTest do
     end
   end
 
+  describe "weekly_board/0" do
+    test "lists every staff member with this week's received count, highest first" do
+      giver = user_fixture(%{name: "Grace Giver"})
+      star = user_fixture(%{name: "Sam Star"})
+      runner_up = user_fixture(%{name: "Rae Runner"})
+
+      for _ <- 1..2, do: kudo_fixture(giver, star)
+      kudo_fixture(giver, runner_up)
+
+      board = Kudos.weekly_board()
+
+      assert Enum.map(board, &{&1.user.id, &1.count}) == [
+               {star.id, 2},
+               {runner_up.id, 1},
+               {giver.id, 0}
+             ]
+    end
+
+    test "counts only kudos received this calendar week" do
+      giver = user_fixture()
+      receiver = user_fixture()
+      last_week = DateTime.add(current_week_start(), -1, :day)
+
+      for _ <- 1..5, do: kudo_fixture(giver, receiver, inserted_at: last_week)
+      kudo_fixture(giver, receiver)
+
+      board = Kudos.weekly_board()
+
+      assert %{count: 1} = Enum.find(board, &(&1.user.id == receiver.id))
+    end
+
+    test "entries expose only the receiver and the count, never givers" do
+      giver = user_fixture()
+      receiver = user_fixture()
+
+      kudo_fixture(giver, receiver)
+
+      for entry <- Kudos.weekly_board() do
+        assert Map.keys(entry) |> Enum.sort() == [:count, :user]
+      end
+    end
+  end
+
   describe "received_count/1" do
     test "counts only the kudos the user received, without exposing givers" do
       giver_scope = user_scope_fixture()

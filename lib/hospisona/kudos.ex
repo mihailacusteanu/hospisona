@@ -11,6 +11,7 @@ defmodule Hospisona.Kudos do
   import Ecto.Query, warn: false
 
   alias Hospisona.Accounts.Scope
+  alias Hospisona.Accounts.User
   alias Hospisona.Kudos.Kudo
   alias Hospisona.Repo
 
@@ -62,6 +63,20 @@ defmodule Hospisona.Kudos do
     Date.utc_today()
     |> Date.beginning_of_week()
     |> DateTime.new!(~T[00:00:00], "Etc/UTC")
+  end
+
+  @doc """
+  The weekly kudos board: every staff member with the number of kudos they
+  received in the current calendar week, sorted by count descending (ties
+  broken by name, then email). Counts only — givers are never revealed.
+  """
+  def weekly_board do
+    User
+    |> join(:left, [u], k in Kudo, on: k.receiver_id == u.id and k.inserted_at >= ^week_start())
+    |> group_by([u], u.id)
+    |> order_by([u, k], desc: count(k.id), asc: u.name, asc: u.email)
+    |> select([u, k], %{user: u, count: count(k.id)})
+    |> Repo.all()
   end
 
   @doc """

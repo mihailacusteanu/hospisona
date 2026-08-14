@@ -84,9 +84,23 @@ defmodule HospisonaWeb.GivingKudosTest do
       assert Kudos.received_count(receiver) == 1
 
       conn = log_in_user(conn, receiver)
-      {:ok, _lv, board_html} = live(conn, ~p"/kudos")
+      {:ok, lv, _html} = live(conn, ~p"/kudos")
 
-      refute board_html =~ "Secret Giver"
+      # The board lists the giver only as a fellow staff member with their own
+      # received count — nothing ties them to the kudos they gave.
+      assert has_element?(
+               lv,
+               ~s|#kudos-board-row-#{receiver.id} [data-role="kudos-count"]|,
+               "1"
+             )
+
+      refute has_element?(lv, "#kudos-board-row-#{receiver.id}", "Secret Giver")
+
+      assert has_element?(
+               lv,
+               ~s|#kudos-board-row-#{giver.id} [data-role="kudos-count"]|,
+               "0"
+             )
     end
   end
 end
