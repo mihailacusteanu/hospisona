@@ -37,6 +37,10 @@
     "features/seeded_hospitality_staff.feature": [
       "features/user_authentication.feature"
     ],
+    "features/show_staff_name_in_navigation.feature": [
+      "features/app_navigation.feature",
+      "features/seeded_hospitality_staff.feature"
+    ],
     "features/unified_conversation_model.feature": [
       "features/user_authentication.feature"
     ],
@@ -56,10 +60,12 @@
     },
     "features/conversation_list.feature": {
       "milestone": "49496c8c-8ed9-4bf8-8cdc-41cef81d01c9",
+      "status": "done",
       "uuid": "d74c8f7c-f430-4f86-91ef-1ada6965af5e"
     },
     "features/direct_messages.feature": {
       "milestone": "49496c8c-8ed9-4bf8-8cdc-41cef81d01c9",
+      "status": "done",
       "uuid": "dc36eb55-161e-4d7e-a366-f04b5f713bff"
     },
     "features/giving_kudos.feature": {
@@ -72,6 +78,7 @@
     },
     "features/online_presence.feature": {
       "milestone": "49496c8c-8ed9-4bf8-8cdc-41cef81d01c9",
+      "status": "done",
       "uuid": "0c9ae3a4-6086-4253-a651-b2062d7ed712"
     },
     "features/post_reactions.feature": {
@@ -80,10 +87,12 @@
     },
     "features/public_channel.feature": {
       "milestone": "49496c8c-8ed9-4bf8-8cdc-41cef81d01c9",
+      "status": "done",
       "uuid": "011314da-0665-4e2d-b2a6-febbff0e333e"
     },
     "features/real_time_message_delivery.feature": {
       "milestone": "49496c8c-8ed9-4bf8-8cdc-41cef81d01c9",
+      "status": "done",
       "uuid": "0218bbaf-80f3-4f18-b5df-0958544279bd"
     },
     "features/seeded_hospitality_staff.feature": {
@@ -91,8 +100,14 @@
       "status": "done",
       "uuid": "045e259c-5ec4-478e-8957-cad5ca822396"
     },
+    "features/show_staff_name_in_navigation.feature": {
+      "milestone": "49496c8c-8ed9-4bf8-8cdc-41cef81d01c9",
+      "status": "done",
+      "uuid": "2f88970d-3bbb-4545-bbc4-3074d8829395"
+    },
     "features/unified_conversation_model.feature": {
       "milestone": "49496c8c-8ed9-4bf8-8cdc-41cef81d01c9",
+      "status": "done",
       "uuid": "de34fc9f-cd05-46d7-ab40-b6e463eaf660"
     },
     "features/user_authentication.feature": {
