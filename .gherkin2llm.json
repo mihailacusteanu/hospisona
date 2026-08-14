@@ -56,6 +56,7 @@
     },
     "features/company_feed_posts.feature": {
       "milestone": "8ba2482c-81a6-4624-a29a-056d8169913d",
+      "status": "done",
       "uuid": "3a9bfca9-40d5-434d-92c0-ca3408d46c67"
     },
     "features/conversation_list.feature": {
@@ -70,10 +71,12 @@
     },
     "features/giving_kudos.feature": {
       "milestone": "8ba2482c-81a6-4624-a29a-056d8169913d",
+      "status": "done",
       "uuid": "d7f76174-c3b7-4d9e-acd4-f91c0e3db7aa"
     },
     "features/kudos_board.feature": {
       "milestone": "8ba2482c-81a6-4624-a29a-056d8169913d",
+      "status": "done",
       "uuid": "ea0730f1-f592-403e-8657-f917e7e185a6"
     },
     "features/online_presence.feature": {
@@ -83,6 +86,7 @@
     },
     "features/post_reactions.feature": {
       "milestone": "8ba2482c-81a6-4624-a29a-056d8169913d",
+      "status": "done",
       "uuid": "96f92629-c099-485e-ab69-b06407d0c970"
     },
     "features/public_channel.feature": {
@@ -117,6 +121,7 @@
     },
     "features/weekly_kudos_budget.feature": {
       "milestone": "8ba2482c-81a6-4624-a29a-056d8169913d",
+      "status": "done",
       "uuid": "9e745492-af2f-43f4-b457-eec0347711f3"
     }
   },
