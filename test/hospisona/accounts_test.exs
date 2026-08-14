@@ -397,6 +397,19 @@ defmodule Hospisona.AccountsTest do
     end
   end
 
+  describe "list_colleagues/1" do
+    test "lists every user except the scoped user" do
+      me = user_fixture()
+      colleague = user_fixture()
+
+      colleagues = Accounts.list_colleagues(user_scope_fixture(me))
+
+      colleague_ids = Enum.map(colleagues, & &1.id)
+      assert colleague.id in colleague_ids
+      refute me.id in colleague_ids
+    end
+  end
+
   describe "inspect/2 for the User module" do
     test "does not include password" do
       refute inspect(%User{password: "123456"}) =~ "password: \"123456\""

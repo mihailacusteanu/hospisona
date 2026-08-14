@@ -6,7 +6,7 @@ defmodule Hospisona.Accounts do
   import Ecto.Query, warn: false
   alias Hospisona.Repo
 
-  alias Hospisona.Accounts.{User, UserToken, UserNotifier}
+  alias Hospisona.Accounts.{Scope, User, UserToken, UserNotifier}
 
   ## Database getters
 
@@ -59,6 +59,16 @@ defmodule Hospisona.Accounts do
 
   """
   def get_user!(id), do: Repo.get!(User, id)
+
+  @doc """
+  Lists every user except the scoped user — the colleagues you can message.
+  """
+  def list_colleagues(%Scope{user: user}) do
+    User
+    |> where([u], u.id != ^user.id)
+    |> order_by([u], asc: u.name, asc: u.email)
+    |> Repo.all()
+  end
 
   ## User registration
 

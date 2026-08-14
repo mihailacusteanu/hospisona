@@ -8,7 +8,7 @@ defmodule Hospisona.Chat do
 
   import Ecto.Query, warn: false
 
-  alias Hospisona.Accounts.Scope
+  alias Hospisona.Accounts.{Scope, User}
   alias Hospisona.Chat.{Conversation, ConversationMember, Message}
   alias Hospisona.Repo
 
@@ -43,6 +43,34 @@ defmodule Hospisona.Chat do
   end
 
   @doc """
+  Finds the existing dm conversation between the scoped user and the other
+  user, or creates it — the first time two people message each other the dm
+  is created, after that the same one is reused.
+
+  Returns `{:error, :self_dm}` when both sides are the same user.
+  """
+  def find_or_create_dm(%Scope{user: %{id: user_id}}, %{id: user_id}), do: {:error, :self_dm}
+
+  def find_or_create_dm(%Scope{user: user}, other_user) do
+    case get_dm(user, other_user) do
+      nil -> create_conversation(:dm, [user, other_user])
+      %Conversation{} = conversation -> {:ok, conversation}
+    end
+  end
+
+  defp get_dm(%{id: user_id}, %{id: other_user_id}) do
+    from(c in Conversation,
+      where: c.type == :dm,
+      join: m1 in ConversationMember,
+      on: m1.conversation_id == c.id and m1.user_id == ^user_id,
+      join: m2 in ConversationMember,
+      on: m2.conversation_id == c.id and m2.user_id == ^other_user_id,
+      limit: 1
+    )
+    |> Repo.one()
+  end
+
+  @doc """
   Gets a conversation the scoped user is a member of.
 
   Raises `Ecto.NoResultsError` if the conversation does not exist or the
@@ -51,6 +79,27 @@ defmodule Hospisona.Chat do
   def get_conversation!(%Scope{} = scope, id) do
     member_conversations(scope)
     |> Repo.get!(id)
+  end
+
+  @doc """
+  Returns the member on the other side of the conversation from the scoped
+  user, or nil when there is none.
+  """
+  def other_member(%Scope{user: user}, %Conversation{} = conversation) do
+    from(u in User,
+      join: m in ConversationMember,
+      on: m.user_id == u.id,
+      where: m.conversation_id == ^conversation.id and u.id != ^user.id,
+      limit: 1
+    )
+    |> Repo.one()
+  end
+
+  @doc """
+  Returns a changeset for tracking message changes, e.g. in a form.
+  """
+  def change_message(%Message{} = message, attrs \\ %{}) do
+    Message.changeset(message, attrs)
   end
 
   @doc """
@@ -109,6 +158,13 @@ defmodule Hospisona.Chat do
     else
       {:error, :unauthorized}
     end
+  end
+
+  @doc """
+  Unsubscribes the caller from a conversation's messages.
+  """
+  def unsubscribe_conversation(%Conversation{} = conversation) do
+    Phoenix.PubSub.unsubscribe(Hospisona.PubSub, topic(conversation))
   end
 
   @doc """

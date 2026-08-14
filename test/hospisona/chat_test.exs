@@ -80,6 +80,109 @@ defmodule Hospisona.ChatTest do
     end
   end
 
+  describe "find_or_create_dm/2" do
+    test "creates a dm conversation between the two users the first time" do
+      alice = user_fixture()
+      bob = user_fixture()
+
+      assert {:ok, %Conversation{} = conversation} =
+               Chat.find_or_create_dm(user_scope_fixture(alice), bob)
+
+      assert conversation.type == :dm
+      assert Chat.member?(conversation, alice)
+      assert Chat.member?(conversation, bob)
+    end
+
+    test "returns the same conversation on subsequent calls, from either side" do
+      alice = user_fixture()
+      bob = user_fixture()
+
+      {:ok, conversation} = Chat.find_or_create_dm(user_scope_fixture(alice), bob)
+
+      assert {:ok, %Conversation{id: same_id}} =
+               Chat.find_or_create_dm(user_scope_fixture(alice), bob)
+
+      assert same_id == conversation.id
+
+      assert {:ok, %Conversation{id: from_bob_id}} =
+               Chat.find_or_create_dm(user_scope_fixture(bob), alice)
+
+      assert from_bob_id == conversation.id
+    end
+
+    test "keeps the history intact when the dm is reused" do
+      alice = user_fixture()
+      bob = user_fixture()
+      alice_scope = user_scope_fixture(alice)
+
+      {:ok, conversation} = Chat.find_or_create_dm(alice_scope, bob)
+      {:ok, message} = Chat.send_message(alice_scope, conversation, %{body: "hello again"})
+
+      {:ok, reused} = Chat.find_or_create_dm(user_scope_fixture(bob), alice)
+
+      assert [%Message{id: id}] = Chat.list_messages(user_scope_fixture(bob), reused)
+      assert id == message.id
+    end
+
+    test "does not reuse a dm with a different colleague" do
+      alice = user_fixture()
+      bob = user_fixture()
+      carol = user_fixture()
+      alice_scope = user_scope_fixture(alice)
+
+      {:ok, with_bob} = Chat.find_or_create_dm(alice_scope, bob)
+      {:ok, with_carol} = Chat.find_or_create_dm(alice_scope, carol)
+
+      assert with_bob.id != with_carol.id
+      refute Chat.member?(with_bob, carol)
+      refute Chat.member?(with_carol, bob)
+    end
+
+    test "does not reuse the public channel between two of its members" do
+      alice = user_fixture()
+      bob = user_fixture()
+      channel = conversation_fixture([alice, bob], type: :channel)
+
+      {:ok, dm} = Chat.find_or_create_dm(user_scope_fixture(alice), bob)
+
+      assert dm.id != channel.id
+      assert dm.type == :dm
+    end
+
+    test "rejects a dm with yourself" do
+      alice = user_fixture()
+
+      assert {:error, :self_dm} = Chat.find_or_create_dm(user_scope_fixture(alice), alice)
+    end
+  end
+
+  describe "other_member/2" do
+    test "returns the colleague on the other side of a dm" do
+      alice = user_fixture()
+      bob = user_fixture()
+      conversation = conversation_fixture([alice, bob])
+
+      assert %{id: id} = Chat.other_member(user_scope_fixture(alice), conversation)
+      assert id == bob.id
+    end
+
+    test "returns nil when there is no other member" do
+      alice = user_fixture()
+      conversation = conversation_fixture([alice])
+
+      assert Chat.other_member(user_scope_fixture(alice), conversation) == nil
+    end
+  end
+
+  describe "change_message/2" do
+    test "returns a changeset for the given attrs" do
+      changeset = Chat.change_message(%Message{}, %{body: "hi"})
+
+      assert %Ecto.Changeset{valid?: true} = changeset
+      assert Ecto.Changeset.get_field(changeset, :body) == "hi"
+    end
+  end
+
   describe "get_conversation!/2" do
     test "returns the conversation to a member" do
       alice = user_fixture()

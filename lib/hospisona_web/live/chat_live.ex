@@ -1,15 +1,110 @@
 defmodule HospisonaWeb.ChatLive do
   use HospisonaWeb, :live_view
 
+  alias Hospisona.Accounts
+  alias Hospisona.Chat
+  alias Hospisona.Chat.Message
+
   @impl true
   def render(assigns) do
     ~H"""
     <Layouts.app flash={@flash} current_scope={@current_scope}>
-      <div id="chat" class="mx-auto max-w-2xl">
+      <div id="chat" class="mx-auto max-w-4xl">
         <.header>
           Chat
-          <:subtitle>Conversations with your colleagues are coming soon.</:subtitle>
+          <:subtitle>Direct messages with your colleagues.</:subtitle>
         </.header>
+
+        <div class="mt-6 grid grid-cols-1 gap-6 md:grid-cols-[15rem_1fr]">
+          <aside>
+            <h2 class="mb-2 text-xs font-semibold uppercase tracking-wide text-base-content/60">
+              Colleagues
+            </h2>
+            <ul id="colleagues" class="space-y-1">
+              <li :for={colleague <- @colleagues}>
+                <button
+                  id={"colleague-#{colleague.id}"}
+                  type="button"
+                  phx-click="start_dm"
+                  phx-value-user-id={colleague.id}
+                  class={[
+                    "w-full rounded-lg px-3 py-2 text-left transition-colors cursor-pointer",
+                    "hover:bg-base-200",
+                    if(@other_user && @other_user.id == colleague.id,
+                      do: "bg-base-200 font-semibold",
+                      else: "bg-transparent"
+                    )
+                  ]}
+                >
+                  <span class="block truncate text-sm">
+                    {colleague.name || colleague.email}
+                  </span>
+                  <span :if={colleague.job_title} class="block truncate text-xs text-base-content/60">
+                    {colleague.job_title}
+                  </span>
+                </button>
+              </li>
+            </ul>
+          </aside>
+
+          <section
+            :if={@conversation}
+            id="conversation"
+            class="flex h-[28rem] flex-col rounded-xl border border-base-300 bg-base-100"
+          >
+            <header class="border-b border-base-300 px-4 py-3">
+              <p class="text-sm font-semibold">
+                {(@other_user && (@other_user.name || @other_user.email)) || "Just you"}
+              </p>
+            </header>
+
+            <div id="messages" phx-update="stream" class="flex-1 space-y-3 overflow-y-auto p-4">
+              <div
+                :for={{id, message} <- @streams.messages}
+                id={id}
+                class={[
+                  "max-w-[80%] rounded-xl px-3 py-2 text-sm",
+                  if(message.user_id == @current_scope.user.id,
+                    do: "ml-auto bg-primary text-primary-content",
+                    else: "mr-auto bg-base-200"
+                  )
+                ]}
+              >
+                <p class="whitespace-pre-wrap break-words">{message.body}</p>
+                <p class="mt-1 text-right text-[0.65rem] opacity-70">
+                  <time datetime={message.inserted_at}>
+                    {Calendar.strftime(message.inserted_at, "%H:%M")}
+                  </time>
+                </p>
+              </div>
+            </div>
+
+            <.form
+              for={@message_form}
+              id="message-form"
+              phx-submit="send_message"
+              class="flex items-end gap-2 border-t border-base-300 p-3"
+            >
+              <div class="flex-1">
+                <.input
+                  field={@message_form[:body]}
+                  type="text"
+                  placeholder={"Message #{(@other_user && (@other_user.name || @other_user.email)) || "yourself"}"}
+                  autocomplete="off"
+                />
+              </div>
+              <.button variant="primary">Send</.button>
+            </.form>
+          </section>
+
+          <section
+            :if={is_nil(@conversation)}
+            id="no-conversation"
+            class="flex h-[28rem] items-center justify-center rounded-xl border border-dashed border-base-300 text-sm text-base-content/60"
+          >
+            Pick a colleague to start a conversation.
+          </section>
+        </div>
       </div>
     </Layouts.app>
     """
@@ -17,6 +112,77 @@ defmodule HospisonaWeb.ChatLive do
 
   @impl true
   def mount(_params, _session, socket) do
-    {:ok, socket}
+    colleagues = Accounts.list_colleagues(socket.assigns.current_scope)
+
+    {:ok,
+     socket
+     |> assign(colleagues: colleagues, conversation: nil, other_user: nil)
+     |> assign(:message_form, new_message_form())
+     |> stream(:messages, [])}
+  end
+
+  @impl true
+  def handle_params(%{"id" => id}, _uri, socket) do
+    scope = socket.assigns.current_scope
+    conversation = Chat.get_conversation!(scope, id)
+
+    if connected?(socket) do
+      if previous = socket.assigns.conversation, do: Chat.unsubscribe_conversation(previous)
+      Chat.subscribe_conversation(scope, conversation)
+    end
+
+    {:noreply,
+     socket
+     |> assign(conversation: conversation, other_user: Chat.other_member(scope, conversation))
+     |> assign(:message_form, new_message_form())
+     |> stream(:messages, Chat.list_messages(scope, conversation), reset: true)}
+  end
+
+  def handle_params(_params, _uri, socket) do
+    {:noreply, assign(socket, conversation: nil, other_user: nil)}
+  end
+
+  @impl true
+  def handle_event("start_dm", %{"user-id" => user_id}, socket) do
+    colleague = Accounts.get_user!(user_id)
+
+    case Chat.find_or_create_dm(socket.assigns.current_scope, colleague) do
+      {:ok, conversation} ->
+        {:noreply, push_patch(socket, to: ~p"/chat/#{conversation.id}")}
+
+      {:error, :self_dm} ->
+        {:noreply, put_flash(socket, :error, "You cannot message yourself.")}
+    end
+  end
+
+  def handle_event("send_message", %{"message" => message_params}, socket) do
+    scope = socket.assigns.current_scope
+
+    case Chat.send_message(scope, socket.assigns.conversation, message_params) do
+      {:ok, message} ->
+        {:noreply,
+         socket
+         |> assign(:message_form, new_message_form())
+         |> stream_insert(:messages, message)}
+
+      {:error, %Ecto.Changeset{} = changeset} ->
+        {:noreply, assign(socket, :message_form, to_form(changeset))}
+
+      {:error, :unauthorized} ->
+        {:noreply, put_flash(socket, :error, "You are not part of this conversation.")}
+    end
+  end
+
+  @impl true
+  def handle_info({:new_message, %Message{} = message}, socket) do
+    if socket.assigns.conversation && message.conversation_id == socket.assigns.conversation.id do
+      {:noreply, stream_insert(socket, :messages, message)}
+    else
+      {:noreply, socket}
+    end
+  end
+
+  defp new_message_form do
+    to_form(Chat.change_message(%Message{}))
   end
 end
