@@ -4,6 +4,8 @@ defmodule Hospisona.Accounts.User do
 
   schema "users" do
     field :email, :string
+    field :name, :string
+    field :job_title, :string
     field :password, :string, virtual: true, redact: true
     field :hashed_password, :string, redact: true
     field :confirmed_at, :utc_datetime
@@ -69,7 +71,9 @@ defmodule Hospisona.Accounts.User do
   def registration_changeset(user, attrs, opts \\ []) do
     user
     |> email_changeset(attrs, opts)
-    |> cast(attrs, [:password])
+    |> cast(attrs, [:password, :name, :job_title])
+    |> validate_length(:name, max: 160)
+    |> validate_length(:job_title, max: 160)
     |> validate_confirmation(:password, message: "does not match password")
     |> validate_password(opts)
     |> put_change(:confirmed_at, DateTime.utc_now(:second))
