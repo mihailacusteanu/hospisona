@@ -1,11 +1,23 @@
 # Hospisona
 
-To start your Phoenix server:
+A communications platform POC for hospitality businesses, built for the Sona case study. Two goals from the brief: make staff feel part of something bigger than their shift, and replace WhatsApp for internal comms.
 
-* Run `mix setup` to install and setup dependencies
-* Start Phoenix endpoint with `mix phx.server` or inside IEx with `iex -S mix phx.server`
+What's inside:
 
-Now you can visit [`localhost:4000`](http://localhost:4000) from your browser.
+- **Feed** — company-wide posts with emoji reactions. Anyone on staff can post. Updates live.
+- **Kudos** — private recognition: 3 kudos per person per week, givable from a feed post or a DM. Givers stay anonymous.
+- **Kudos board** — weekly received counts, sorted desc, re-ranks live. Resets Monday midnight (Europe/London).
+- **Chat** — one public channel (`# Everyone`) plus 1:1 DMs, real-time via Phoenix PubSub, with online presence dots.
+
+How it was built — the product decisions, the AI workflow, and the gherkin2llm feature files that drove implementation — is documented in [BUILD_LOG.md](BUILD_LOG.md) and `features/`.
+
+## Running it
+
+Requires Elixir 1.17+, Erlang/OTP, and PostgreSQL running locally.
+
+* Run `mix setup` to install dependencies, create the database, and seed the demo data
+* Start the server with `mix phx.server`
+* Visit [`localhost:4000`](http://localhost:4000)
 
 ## Demo staff accounts
 
@@ -25,12 +37,12 @@ demo is fast:
 | Sofia Alvarez | Sous Chef               | sofia@grandpines.com  |
 | Liam Byrne    | Concierge               | liam@grandpines.com   |
 
-Ready to run in production? Please [check our deployment guides](https://phoenix.hexdocs.pm/deployment.html).
+## The two-browser demo
 
-## Learn more
+The whole app is real-time, so the best way to see it is two browser windows side by side (one of them private/incognito):
 
-* Official website: https://www.phoenixframework.org/
-* Guides: https://phoenix.hexdocs.pm/overview.html
-* Docs: https://phoenix.hexdocs.pm
-* Forum: https://elixirforum.com/c/phoenix-forum
-* Source: https://github.com/phoenixframework/phoenix
+1. Log in as Elena in one window and Marco in the other.
+2. Open **Chat → # Everyone** in both: messages appear instantly in the other window, presence dots show who's online.
+3. Start a DM between them from the colleague list.
+4. Post on the **Feed** as Marco; watch it appear live for Elena, react to it, give Marco a kudos from the post.
+5. Open the **Kudos board** in one window and give kudos from the other — the board re-ranks live. The budget indicator drops to 0 after 3 kudos.
