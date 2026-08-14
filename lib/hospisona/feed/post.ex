@@ -6,6 +6,7 @@ defmodule Hospisona.Feed.Post do
     field :body, :string
 
     belongs_to :user, Hospisona.Accounts.User
+    has_many :reactions, Hospisona.Feed.Reaction
 
     timestamps(type: :utc_datetime)
   end

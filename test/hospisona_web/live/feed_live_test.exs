@@ -98,6 +98,72 @@ defmodule HospisonaWeb.FeedLiveTest do
     end
   end
 
+  describe "post reactions" do
+    test "clicking an emoji button adds my reaction and bumps the count", %{conn: conn} do
+      user = user_fixture()
+      post = post_fixture(user_scope_fixture(user_fixture()), body: "React to me")
+
+      conn = log_in_user(conn, user)
+      {:ok, lv, _html} = live(conn, ~p"/feed")
+
+      button = "#reaction-#{post.id}-thumbs-up"
+      refute has_element?(lv, "#{button}[data-reacted]")
+
+      lv |> element(button) |> render_click()
+
+      assert has_element?(lv, "#{button}[data-reacted]")
+      assert has_element?(lv, button, "1")
+    end
+
+    test "clicking the same emoji again removes my reaction and drops the count", %{conn: conn} do
+      user = user_fixture()
+      post = post_fixture(user_scope_fixture(user_fixture()), body: "Toggle me")
+
+      conn = log_in_user(conn, user)
+      {:ok, lv, _html} = live(conn, ~p"/feed")
+
+      button = "#reaction-#{post.id}-heart"
+      lv |> element(button) |> render_click()
+      assert has_element?(lv, "#{button}[data-reacted]")
+
+      lv |> element(button) |> render_click()
+
+      refute has_element?(lv, "#{button}[data-reacted]")
+      refute has_element?(lv, button, "1")
+    end
+
+    test "clicking many times never counts me twice", %{conn: conn} do
+      user = user_fixture()
+      post = post_fixture(user_scope_fixture(user_fixture()), body: "Spam me")
+
+      conn = log_in_user(conn, user)
+      {:ok, lv, _html} = live(conn, ~p"/feed")
+
+      button = "#reaction-#{post.id}-party"
+
+      for _click <- 1..3, do: lv |> element(button) |> render_click()
+
+      assert has_element?(lv, "#{button}[data-reacted]")
+      assert has_element?(lv, button, "1")
+      refute has_element?(lv, button, "2")
+    end
+
+    test "a colleague's reaction shows up without refreshing", %{conn: conn} do
+      user = user_fixture()
+      colleague_scope = user_scope_fixture(user_fixture())
+      post = post_fixture(colleague_scope, body: "Watch the count")
+
+      conn = log_in_user(conn, user)
+      {:ok, lv, _html} = live(conn, ~p"/feed")
+
+      {:ok, _post} = Feed.toggle_reaction(colleague_scope, post, "😂")
+
+      button = "#reaction-#{post.id}-laugh"
+      assert has_element?(lv, button, "1")
+      refute has_element?(lv, "#{button}[data-reacted]")
+    end
+  end
+
   describe "live updates" do
     test "a colleague's post appears at the top without refreshing", %{conn: conn} do
       conn = log_in_user(conn, user_fixture())

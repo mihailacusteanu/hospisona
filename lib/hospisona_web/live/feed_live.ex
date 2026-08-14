@@ -50,6 +50,30 @@ defmodule HospisonaWeb.FeedLive do
               </p>
             </div>
             <p class="mt-2 whitespace-pre-wrap break-words text-sm">{post.body}</p>
+            <div class="mt-3 flex flex-wrap gap-2">
+              <button
+                :for={{slug, emoji} <- Feed.reaction_emojis()}
+                type="button"
+                id={"reaction-#{post.id}-#{slug}"}
+                phx-click="toggle_reaction"
+                phx-value-post-id={post.id}
+                phx-value-emoji={emoji}
+                data-reacted={reacted?(post, emoji, @current_scope.user.id)}
+                aria-label={"React with #{slug}"}
+                class={[
+                  "flex items-center gap-1 rounded-full border px-2 py-0.5 text-sm transition-colors",
+                  if(reacted?(post, emoji, @current_scope.user.id),
+                    do: "border-primary bg-primary/10",
+                    else: "border-base-300 bg-base-100 hover:bg-base-200"
+                  )
+                ]}
+              >
+                <span>{emoji}</span>
+                <span :if={reaction_count(post, emoji) > 0} class="text-xs font-medium">
+                  {reaction_count(post, emoji)}
+                </span>
+              </button>
+            </div>
           </article>
         </div>
       </div>
@@ -82,12 +106,35 @@ defmodule HospisonaWeb.FeedLive do
   end
 
   @impl true
+  def handle_event("toggle_reaction", %{"post-id" => post_id, "emoji" => emoji}, socket) do
+    post = Feed.get_post!(socket.assigns.current_scope, post_id)
+
+    case Feed.toggle_reaction(socket.assigns.current_scope, post, emoji) do
+      {:ok, post} -> {:noreply, stream_insert(socket, :posts, post)}
+      {:error, :invalid_emoji} -> {:noreply, socket}
+    end
+  end
+
+  @impl true
   def handle_info({:post_created, %Post{} = post}, socket) do
     {:noreply, stream_insert(socket, :posts, post, at: 0)}
   end
 
+  @impl true
+  def handle_info({:reactions_updated, %Post{} = post}, socket) do
+    {:noreply, stream_insert(socket, :posts, post)}
+  end
+
   defp new_post_form do
     to_form(Feed.change_post(%Post{}))
+  end
+
+  defp reaction_count(post, emoji) do
+    Enum.count(post.reactions, &(&1.emoji == emoji))
+  end
+
+  defp reacted?(post, emoji, user_id) do
+    Enum.any?(post.reactions, &(&1.emoji == emoji and &1.user_id == user_id))
   end
 
   defp format_timestamp(datetime) do
