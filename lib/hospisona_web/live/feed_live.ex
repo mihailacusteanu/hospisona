@@ -1,8 +1,10 @@
 defmodule HospisonaWeb.FeedLive do
   use HospisonaWeb, :live_view
 
+  alias Hospisona.Accounts
   alias Hospisona.Feed
   alias Hospisona.Feed.Post
+  alias Hospisona.Kudos
 
   @impl true
   def render(assigns) do
@@ -73,6 +75,17 @@ defmodule HospisonaWeb.FeedLive do
                   {reaction_count(post, emoji)}
                 </span>
               </button>
+              <button
+                :if={post.user_id != @current_scope.user.id}
+                type="button"
+                id={"give-kudos-post-#{post.id}"}
+                phx-click="give_kudos"
+                phx-value-user-id={post.user_id}
+                class="ml-auto flex items-center gap-1 rounded-full border border-base-300 bg-base-100 px-2 py-0.5 text-sm transition-colors hover:bg-base-200"
+              >
+                <span>🙌</span>
+                <span class="text-xs font-medium">Kudos</span>
+              </button>
             </div>
           </article>
         </div>
@@ -112,6 +125,19 @@ defmodule HospisonaWeb.FeedLive do
     case Feed.toggle_reaction(socket.assigns.current_scope, post, emoji) do
       {:ok, post} -> {:noreply, stream_insert(socket, :posts, post)}
       {:error, :invalid_emoji} -> {:noreply, socket}
+    end
+  end
+
+  @impl true
+  def handle_event("give_kudos", %{"user-id" => user_id}, socket) do
+    receiver = Accounts.get_user!(user_id)
+
+    case Kudos.give_kudos(socket.assigns.current_scope, receiver) do
+      {:ok, _kudo} ->
+        {:noreply, put_flash(socket, :info, "Kudos sent 🙌 — the giver stays anonymous.")}
+
+      {:error, :self_kudos} ->
+        {:noreply, put_flash(socket, :error, "You cannot give kudos to yourself.")}
     end
   end
 

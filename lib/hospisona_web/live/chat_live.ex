@@ -4,6 +4,7 @@ defmodule HospisonaWeb.ChatLive do
   alias Hospisona.Accounts
   alias Hospisona.Chat
   alias Hospisona.Chat.Message
+  alias Hospisona.Kudos
   alias HospisonaWeb.Presence
 
   @impl true
@@ -87,10 +88,20 @@ defmodule HospisonaWeb.ChatLive do
             id="conversation"
             class="flex h-[28rem] flex-col rounded-xl border border-base-300 bg-base-100"
           >
-            <header class="border-b border-base-300 px-4 py-3">
+            <header class="flex items-center justify-between border-b border-base-300 px-4 py-3">
               <p class="text-sm font-semibold">
                 {conversation_title(@conversation, @other_user)}
               </p>
+              <button
+                :if={@conversation.type == :dm && @other_user}
+                type="button"
+                id="give-kudos-dm"
+                phx-click="give_kudos"
+                class="flex items-center gap-1 rounded-full border border-base-300 bg-base-100 px-2 py-0.5 text-sm transition-colors hover:bg-base-200"
+              >
+                <span>🙌</span>
+                <span class="text-xs font-medium">Kudos</span>
+              </button>
             </header>
 
             <div id="messages" phx-update="stream" class="flex-1 space-y-3 overflow-y-auto p-4">
@@ -207,6 +218,16 @@ defmodule HospisonaWeb.ChatLive do
 
       {:error, :self_dm} ->
         {:noreply, put_flash(socket, :error, "You cannot message yourself.")}
+    end
+  end
+
+  def handle_event("give_kudos", _params, socket) do
+    case Kudos.give_kudos(socket.assigns.current_scope, socket.assigns.other_user) do
+      {:ok, _kudo} ->
+        {:noreply, put_flash(socket, :info, "Kudos sent 🙌 — the giver stays anonymous.")}
+
+      {:error, :self_kudos} ->
+        {:noreply, put_flash(socket, :error, "You cannot give kudos to yourself.")}
     end
   end
 
