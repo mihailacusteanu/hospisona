@@ -26,6 +26,15 @@ defmodule Hospisona.KudosTest do
       assert Kudos.received_count(receiver) == 2
     end
 
+    test "inserts the kudos and the remaining budget goes down by one" do
+      scope = user_scope_fixture()
+      receiver = user_fixture()
+      before = Kudos.remaining_budget(scope)
+
+      assert {:ok, %Kudo{}} = Kudos.give_kudos(scope, receiver)
+      assert Kudos.remaining_budget(scope) == before - 1
+    end
+
     test "rejects giving kudos to yourself" do
       scope = user_scope_fixture()
 

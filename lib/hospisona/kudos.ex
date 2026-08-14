@@ -29,18 +29,42 @@ defmodule Hospisona.Kudos do
   there is no way to give kudos to yourself.
 
   Returns `{:error, :budget_exhausted}` when the scoped user has already
-  given #{@weekly_budget} kudos this calendar week.
+  given #{@weekly_budget} kudos this calendar week. The budget check and the
+  insert run in one transaction with the giver's user row locked, so two
+  concurrent gives cannot both spend the last kudos.
   """
   def give_kudos(%Scope{user: %{id: user_id}}, %{id: user_id}), do: {:error, :self_kudos}
 
   def give_kudos(%Scope{user: giver} = scope, receiver) do
-    if remaining_budget(scope) > 0 do
-      %Kudo{giver_id: giver.id, receiver_id: receiver.id}
-      |> Ecto.Changeset.change()
-      |> Ecto.Changeset.check_constraint(:receiver_id, name: :no_self_kudos)
-      |> Repo.insert()
-    else
-      {:error, :budget_exhausted}
+    Repo.transaction(fn ->
+      lock_giver(giver)
+
+      if remaining_budget(scope) > 0 do
+        insert_kudo(giver, receiver)
+      else
+        Repo.rollback(:budget_exhausted)
+      end
+    end)
+  end
+
+  # Serializes concurrent gives from the same user: locking the kudos rows
+  # themselves cannot stop a concurrent insert (there may be no rows yet),
+  # so the giver's user row is the lock point.
+  defp lock_giver(%{id: giver_id}) do
+    User
+    |> where(id: ^giver_id)
+    |> lock("FOR UPDATE")
+    |> Repo.one!()
+  end
+
+  defp insert_kudo(giver, receiver) do
+    %Kudo{giver_id: giver.id, receiver_id: receiver.id}
+    |> Ecto.Changeset.change()
+    |> Ecto.Changeset.check_constraint(:receiver_id, name: :no_self_kudos)
+    |> Repo.insert()
+    |> case do
+      {:ok, kudo} -> kudo
+      {:error, changeset} -> Repo.rollback(changeset)
     end
   end
 
