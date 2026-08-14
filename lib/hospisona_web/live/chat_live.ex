@@ -4,6 +4,7 @@ defmodule HospisonaWeb.ChatLive do
   alias Hospisona.Accounts
   alias Hospisona.Chat
   alias Hospisona.Chat.Message
+  alias HospisonaWeb.Presence
 
   @impl true
   def render(assigns) do
@@ -35,8 +36,14 @@ defmodule HospisonaWeb.ChatLive do
                       )
                     ]}
                   >
-                    <span class="block truncate text-sm">
-                      {conversation_title(entry.conversation, entry.other_user)}
+                    <span class="flex items-center gap-1.5 text-sm">
+                      <.presence_dot
+                        :if={entry.conversation.type == :dm && entry.other_user}
+                        online={online?(@online_ids, entry.other_user)}
+                      />
+                      <span class="truncate">
+                        {conversation_title(entry.conversation, entry.other_user)}
+                      </span>
                     </span>
                     <span class="block truncate text-xs text-base-content/60">
                       {message_preview(entry.last_message)}
@@ -61,8 +68,11 @@ defmodule HospisonaWeb.ChatLive do
                     "hover:bg-base-200 bg-transparent"
                   ]}
                 >
-                  <span class="block truncate text-sm">
-                    {colleague.name || colleague.email}
+                  <span class="flex items-center gap-1.5 text-sm">
+                    <.presence_dot online={online?(@online_ids, colleague)} />
+                    <span class="truncate">
+                      {colleague.name || colleague.email}
+                    </span>
                   </span>
                   <span :if={colleague.job_title} class="block truncate text-xs text-base-content/60">
                     {colleague.job_title}
@@ -147,10 +157,16 @@ defmodule HospisonaWeb.ChatLive do
     me = socket.assigns.current_scope.user
     user_names = Map.new([me | colleagues], &{&1.id, &1.name || &1.email})
 
+    if connected?(socket) do
+      Presence.subscribe()
+      {:ok, _ref} = Presence.track_user(self(), me)
+    end
+
     {:ok,
      socket
      |> assign(colleagues: colleagues, conversation: nil, other_user: nil)
      |> assign(user_names: user_names)
+     |> assign(online_ids: Presence.online_user_ids())
      |> assign_conversations()
      |> assign(:message_form, new_message_form())
      |> stream(:messages, [])}
@@ -224,6 +240,27 @@ defmodule HospisonaWeb.ChatLive do
       {:noreply, socket}
     end
   end
+
+  def handle_info(%Phoenix.Socket.Broadcast{event: "presence_diff"}, socket) do
+    {:noreply, assign(socket, online_ids: Presence.online_user_ids())}
+  end
+
+  attr :online, :boolean, required: true
+
+  defp presence_dot(assigns) do
+    ~H"""
+    <span
+      class={[
+        "size-2 shrink-0 rounded-full",
+        if(@online, do: "bg-green-500", else: "bg-gray-400")
+      ]}
+      data-online={to_string(@online)}
+      aria-hidden="true"
+    ></span>
+    """
+  end
+
+  defp online?(online_ids, user), do: MapSet.member?(online_ids, user.id)
 
   defp assign_conversations(socket) do
     assign(socket, :conversations, Chat.list_conversations(socket.assigns.current_scope))

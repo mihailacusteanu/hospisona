@@ -12,6 +12,7 @@ defmodule Hospisona.Application do
       Hospisona.Repo,
       {DNSCluster, query: Application.get_env(:hospisona, :dns_cluster_query) || :ignore},
       {Phoenix.PubSub, name: Hospisona.PubSub},
+      HospisonaWeb.Presence,
       # Start a worker by calling: Hospisona.Worker.start_link(arg)
       # {Hospisona.Worker, arg},
       # Start to serve requests, typically the last entry
