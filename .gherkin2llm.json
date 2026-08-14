@@ -47,6 +47,7 @@
   "features": {
     "features/app_navigation.feature": {
       "milestone": "cda91a0b-297b-4ac8-8fa4-21c8c2ea9f7c",
+      "status": "done",
       "uuid": "560292ee-63a5-4779-ba9b-dbc2ea54064a"
     },
     "features/company_feed_posts.feature": {
@@ -87,6 +88,7 @@
     },
     "features/seeded_hospitality_staff.feature": {
       "milestone": "cda91a0b-297b-4ac8-8fa4-21c8c2ea9f7c",
+      "status": "done",
       "uuid": "045e259c-5ec4-478e-8957-cad5ca822396"
     },
     "features/unified_conversation_model.feature": {
