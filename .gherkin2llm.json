@@ -149,7 +149,7 @@
     },
     "features/week_boundary_in_business_timezone.feature": {
       "milestone": "3578a2dc-3042-4c9e-88da-8f47b9fc933c",
-      "status": "in_progress",
+      "status": "done",
       "uuid": "8db84ea6-9aad-486b-bd5f-a8b6bf41c71c"
     },
     "features/weekly_kudos_budget.feature": {
