@@ -7,6 +7,10 @@
 # General application configuration
 import Config
 
+# Needed to compute the kudos week boundary in the business timezone
+# (Europe/London), which observes DST.
+config :elixir, :time_zone_database, Tz.TimeZoneDatabase
+
 config :hospisona, :scopes,
   user: [
     default: true,

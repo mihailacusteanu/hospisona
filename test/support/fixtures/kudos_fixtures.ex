@@ -34,12 +34,11 @@ defmodule Hospisona.KudosFixtures do
   end
 
   @doc """
-  Midnight UTC on Monday of the current calendar week — the moment the
-  weekly kudos budget resets.
+  The UTC instant the current kudos week started — midnight in the business
+  timezone (Europe/London) between Sunday and Monday, the moment the weekly
+  kudos budget resets.
   """
   def current_week_start do
-    Date.utc_today()
-    |> Date.beginning_of_week()
-    |> DateTime.new!(~T[00:00:00], "Etc/UTC")
+    Hospisona.Kudos.week_start()
   end
 end

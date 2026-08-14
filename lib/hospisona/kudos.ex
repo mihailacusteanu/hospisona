@@ -17,6 +17,9 @@ defmodule Hospisona.Kudos do
 
   @weekly_budget 3
   @topic "kudos"
+  # Hardcoded for the POC — the boundary of the kudos week is computed in
+  # the business timezone, not UTC, so BST does not shift the weekly reset.
+  @business_time_zone "Europe/London"
 
   @doc """
   How many kudos each user may give per calendar week.
@@ -93,8 +96,9 @@ defmodule Hospisona.Kudos do
   @doc """
   How many kudos the scoped user has left to give this calendar week.
 
-  The week resets at midnight UTC between Sunday and Monday. The budget is
-  computed from the kudos inserted this week — no stored counters to drift.
+  The week resets at midnight in the business timezone between Sunday and
+  Monday (see `week_start/1`). The budget is computed from the kudos
+  inserted this week — no stored counters to drift.
   """
   def remaining_budget(%Scope{user: %{id: user_id}}) do
     given =
@@ -105,10 +109,22 @@ defmodule Hospisona.Kudos do
     max(@weekly_budget - given, 0)
   end
 
-  defp week_start do
-    Date.utc_today()
+  @doc """
+  The UTC instant the kudos week containing `now` started.
+
+  The week starts at midnight in the business timezone
+  (#{@business_time_zone}, hardcoded for the POC) between Sunday and Monday,
+  converted to UTC for the `inserted_at` queries — during BST the boundary
+  falls at 23:00 UTC on Sunday. The weekly budget and the kudos board both
+  use this same boundary.
+  """
+  def week_start(now \\ DateTime.utc_now()) do
+    now
+    |> DateTime.shift_zone!(@business_time_zone)
+    |> DateTime.to_date()
     |> Date.beginning_of_week()
-    |> DateTime.new!(~T[00:00:00], "Etc/UTC")
+    |> DateTime.new!(~T[00:00:00], @business_time_zone)
+    |> DateTime.shift_zone!("Etc/UTC")
   end
 
   @doc """

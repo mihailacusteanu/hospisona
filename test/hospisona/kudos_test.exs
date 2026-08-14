@@ -75,6 +75,50 @@ defmodule Hospisona.KudosTest do
     end
   end
 
+  describe "week_start/1" do
+    # The business runs in Europe/London (hardcoded for the POC): the kudos
+    # week starts at midnight local time between Sunday and Monday and is
+    # converted to UTC for the inserted_at query.
+
+    test "during GMT the week starts at midnight UTC on Monday" do
+      # Thursday 2026-01-15 noon UTC — the UK is on GMT (UTC+0)
+      assert Kudos.week_start(~U[2026-01-15 12:00:00Z]) == ~U[2026-01-12 00:00:00Z]
+    end
+
+    test "during BST the week starts Sunday 23:00 UTC — midnight local time" do
+      # Friday 2026-08-14 noon UTC — the UK is on BST (UTC+1)
+      assert Kudos.week_start(~U[2026-08-14 12:00:00Z]) == ~U[2026-08-09 23:00:00Z]
+    end
+
+    test "a kudos given Sunday 23:30 local time during BST still counts for the ending week" do
+      # Sunday 2026-08-09 23:30 BST is 22:30 UTC — before the local-midnight
+      # boundary, so it belongs to the week that is ending
+      sunday_night = ~U[2026-08-09 22:30:00Z]
+
+      assert Kudos.week_start(sunday_night) == ~U[2026-08-02 23:00:00Z]
+      assert DateTime.compare(sunday_night, Kudos.week_start(sunday_night)) == :gt
+    end
+
+    test "Monday 00:30 local time during BST already belongs to the new week" do
+      # 2026-08-09 23:30 UTC is Monday 00:30 BST
+      assert Kudos.week_start(~U[2026-08-09 23:30:00Z]) == ~U[2026-08-09 23:00:00Z]
+    end
+  end
+
+  describe "budget and board share the week boundary" do
+    test "a kudos just before the boundary is out, one at the boundary is in — for both" do
+      scope = user_scope_fixture()
+      receiver = user_fixture()
+      boundary = current_week_start()
+
+      kudo_fixture(scope.user, receiver, inserted_at: DateTime.add(boundary, -1, :second))
+      kudo_fixture(scope.user, receiver, inserted_at: boundary)
+
+      assert Kudos.remaining_budget(scope) == 2
+      assert weekly_board_count(receiver) == 1
+    end
+  end
+
   describe "give_kudos/2 broadcasts" do
     # The kudos topic is shared app-wide, so these assertions pin the
     # receiver id — concurrent async tests broadcast on the same topic.
