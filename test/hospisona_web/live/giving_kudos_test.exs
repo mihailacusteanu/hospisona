@@ -5,6 +5,7 @@ defmodule HospisonaWeb.GivingKudosTest do
   import Hospisona.AccountsFixtures
   import Hospisona.ChatFixtures
   import Hospisona.FeedFixtures
+  import Hospisona.KudosFixtures
 
   alias Hospisona.Kudos
   alias Hospisona.Repo
@@ -22,7 +23,7 @@ defmodule HospisonaWeb.GivingKudosTest do
       |> element("#give-kudos-post-#{post.id}")
       |> render_click()
 
-      assert Kudos.received_count(author) == 1
+      assert weekly_board_count(author) == 1
       assert [kudo] = Repo.all(Kudos.Kudo)
       assert kudo.giver_id == me.id
       assert kudo.receiver_id == author.id
@@ -54,7 +55,7 @@ defmodule HospisonaWeb.GivingKudosTest do
       |> element("#give-kudos-dm")
       |> render_click()
 
-      assert Kudos.received_count(colleague) == 1
+      assert weekly_board_count(colleague) == 1
       assert [kudo] = Repo.all(Kudos.Kudo)
       assert kudo.giver_id == me.id
       assert kudo.receiver_id == colleague.id
@@ -81,7 +82,7 @@ defmodule HospisonaWeb.GivingKudosTest do
       {:ok, giver_lv, _html} = live(giver_conn, ~p"/chat/#{conversation.id}")
       giver_lv |> element("#give-kudos-dm") |> render_click()
 
-      assert Kudos.received_count(receiver) == 1
+      assert weekly_board_count(receiver) == 1
 
       conn = log_in_user(conn, receiver)
       {:ok, lv, _html} = live(conn, ~p"/kudos")

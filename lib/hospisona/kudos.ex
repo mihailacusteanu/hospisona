@@ -124,14 +124,4 @@ defmodule Hospisona.Kudos do
     |> select([u, k], %{user: u, count: count(k.id)})
     |> Repo.all()
   end
-
-  @doc """
-  Counts the kudos a user has received. A count only — givers are never
-  revealed, not even to the receiver.
-  """
-  def received_count(%{id: user_id}) do
-    Kudo
-    |> where(receiver_id: ^user_id)
-    |> Repo.aggregate(:count)
-  end
 end

@@ -7,8 +7,6 @@ defmodule HospisonaWeb.WeeklyKudosBudgetTest do
   import Hospisona.FeedFixtures
   import Hospisona.KudosFixtures
 
-  alias Hospisona.Kudos
-
   describe "spending the budget" do
     test "after giving 2 kudos this week I can see I have 1 left to give", %{conn: conn} do
       me = user_fixture()
@@ -61,7 +59,7 @@ defmodule HospisonaWeb.WeeklyKudosBudgetTest do
 
       lv |> element("#give-kudos-post-#{post.id}") |> render_click()
 
-      assert Kudos.received_count(author) == 0
+      assert weekly_board_count(author) == 0
       assert render(lv) =~ "spent all"
     end
 
@@ -78,7 +76,7 @@ defmodule HospisonaWeb.WeeklyKudosBudgetTest do
 
       lv |> element("#give-kudos-dm") |> render_click()
 
-      assert Kudos.received_count(colleague) == 0
+      assert weekly_board_count(colleague) == 0
       assert render(lv) =~ "spent all"
     end
   end
@@ -98,7 +96,7 @@ defmodule HospisonaWeb.WeeklyKudosBudgetTest do
 
       lv |> element("#give-kudos-post-#{post.id}") |> render_click()
 
-      assert Kudos.received_count(author) == 1
+      assert weekly_board_count(author) == 1
     end
   end
 end

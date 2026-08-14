@@ -23,7 +23,7 @@ defmodule Hospisona.KudosTest do
 
       assert {:ok, _} = Kudos.give_kudos(scope, receiver)
       assert {:ok, _} = Kudos.give_kudos(scope, receiver)
-      assert Kudos.received_count(receiver) == 2
+      assert weekly_board_count(receiver) == 2
     end
 
     test "inserts the kudos and the remaining budget goes down by one" do
@@ -39,7 +39,7 @@ defmodule Hospisona.KudosTest do
       scope = user_scope_fixture()
 
       assert {:error, :self_kudos} = Kudos.give_kudos(scope, scope.user)
-      assert Kudos.received_count(scope.user) == 0
+      assert weekly_board_count(scope.user) == 0
     end
   end
 
@@ -51,7 +51,7 @@ defmodule Hospisona.KudosTest do
       for _ <- 1..3, do: kudo_fixture(scope.user, receiver)
 
       assert {:error, :budget_exhausted} = Kudos.give_kudos(scope, receiver)
-      assert Kudos.received_count(receiver) == 3
+      assert weekly_board_count(receiver) == 3
     end
 
     test "kudos spent last week do not count against this week's budget" do
@@ -177,7 +177,7 @@ defmodule Hospisona.KudosTest do
     end
   end
 
-  describe "received_count/1" do
+  describe "weekly_board/0 after give_kudos/2" do
     test "counts only the kudos the user received, without exposing givers" do
       giver_scope = user_scope_fixture()
       receiver = user_fixture()
@@ -185,8 +185,8 @@ defmodule Hospisona.KudosTest do
 
       {:ok, _} = Kudos.give_kudos(giver_scope, receiver)
 
-      assert Kudos.received_count(receiver) == 1
-      assert Kudos.received_count(bystander) == 0
+      assert weekly_board_count(receiver) == 1
+      assert weekly_board_count(bystander) == 0
     end
   end
 end

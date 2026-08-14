@@ -25,6 +25,15 @@ defmodule Hospisona.KudosFixtures do
   end
 
   @doc """
+  The user's kudos received count for the current week, read off the
+  weekly board — the only counting API the app exposes.
+  """
+  def weekly_board_count(user) do
+    %{count: count} = Enum.find(Hospisona.Kudos.weekly_board(), &(&1.user.id == user.id))
+    count
+  end
+
+  @doc """
   Midnight UTC on Monday of the current calendar week — the moment the
   weekly kudos budget resets.
   """
