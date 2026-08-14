@@ -116,6 +116,57 @@ defmodule Hospisona.Chat do
   end
 
   @doc """
+  Lists the scoped user's conversations for the chat sidebar: the public
+  channel first, then dms ordered by most recent message.
+
+  Each entry is a map with `:conversation`, `:last_message` (nil when the
+  conversation has no messages yet) and `:other_user` (the colleague on the
+  other side of a dm, nil for the channel).
+  """
+  def list_conversations(%Scope{} = scope) do
+    conversations = member_conversations(scope) |> Repo.all()
+    last_messages = last_messages_by_conversation(Enum.map(conversations, & &1.id))
+
+    dm_ids = for %Conversation{type: :dm, id: id} <- conversations, do: id
+    other_users = other_users_by_conversation(dm_ids, scope.user)
+
+    conversations
+    |> Enum.map(fn conversation ->
+      %{
+        conversation: conversation,
+        last_message: last_messages[conversation.id],
+        other_user: other_users[conversation.id]
+      }
+    end)
+    |> Enum.sort_by(&sort_key/1)
+  end
+
+  defp sort_key(%{conversation: %Conversation{type: :channel}}), do: {0, 0, 0}
+  defp sort_key(%{conversation: conversation, last_message: nil}), do: {1, 1, -conversation.id}
+  defp sort_key(%{last_message: message}), do: {1, 0, -message.id}
+
+  defp last_messages_by_conversation(conversation_ids) do
+    from(m in Message,
+      where: m.conversation_id in ^conversation_ids,
+      distinct: m.conversation_id,
+      order_by: [asc: m.conversation_id, desc: m.inserted_at, desc: m.id]
+    )
+    |> Repo.all()
+    |> Map.new(&{&1.conversation_id, &1})
+  end
+
+  defp other_users_by_conversation(conversation_ids, %{id: user_id}) do
+    from(m in ConversationMember,
+      join: u in User,
+      on: u.id == m.user_id,
+      where: m.conversation_id in ^conversation_ids and m.user_id != ^user_id,
+      select: {m.conversation_id, u}
+    )
+    |> Repo.all()
+    |> Map.new()
+  end
+
+  @doc """
   Returns the member on the other side of the conversation from the scoped
   user, or nil when there is none.
   """

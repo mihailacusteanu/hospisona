@@ -34,6 +34,71 @@ defmodule HospisonaWeb.ChatLiveTest do
     end
   end
 
+  describe "conversation list" do
+    test "shows the public channel first, then my dms, each with a last message preview",
+         %{conn: conn} do
+      me = user_fixture()
+      bob = user_fixture(%{name: "Bob Waters"})
+      {:ok, channel} = Chat.join_public_channel(me)
+      {:ok, _channel} = Chat.join_public_channel(bob)
+      dm = conversation_fixture([me, bob])
+
+      {:ok, _message} =
+        Chat.send_message(user_scope_fixture(bob), channel, %{body: "pool closes early"})
+
+      {:ok, _message} =
+        Chat.send_message(user_scope_fixture(bob), dm, %{body: "fresh towels needed"})
+
+      conn = log_in_user(conn, me)
+      {:ok, lv, html} = live(conn, ~p"/chat")
+
+      assert has_element?(lv, "#public-channel", "pool closes early")
+      assert has_element?(lv, "#conversation-#{dm.id}", "Bob Waters")
+      assert has_element?(lv, "#conversation-#{dm.id}", "fresh towels needed")
+
+      {channel_pos, _} = :binary.match(html, ~s(id="public-channel"))
+      {dm_pos, _} = :binary.match(html, ~s(id="conversation-#{dm.id}"))
+      assert channel_pos < dm_pos
+    end
+
+    test "a dm without messages yet shows a placeholder preview", %{conn: conn} do
+      me = user_fixture()
+      dm = conversation_fixture([me, user_fixture()])
+
+      conn = log_in_user(conn, me)
+      {:ok, lv, _html} = live(conn, ~p"/chat")
+
+      assert has_element?(lv, "#conversation-#{dm.id}", "No messages yet")
+    end
+
+    test "does not list other people's dms", %{conn: conn} do
+      me = user_fixture()
+      other_dm = conversation_fixture([user_fixture(), user_fixture()])
+
+      conn = log_in_user(conn, me)
+      {:ok, lv, _html} = live(conn, ~p"/chat")
+
+      refute has_element?(lv, "#conversation-#{other_dm.id}")
+    end
+
+    test "clicking a dm row opens that conversation with its message history", %{conn: conn} do
+      me = user_fixture()
+      bob = user_fixture()
+      dm = conversation_fixture([me, bob])
+
+      {:ok, _message} =
+        Chat.send_message(user_scope_fixture(bob), dm, %{body: "room 12 checked out"})
+
+      conn = log_in_user(conn, me)
+      {:ok, lv, _html} = live(conn, ~p"/chat")
+
+      lv |> element("#conversation-#{dm.id}") |> render_click()
+
+      assert_patch(lv, ~p"/chat/#{dm.id}")
+      assert has_element?(lv, "#messages", "room 12 checked out")
+    end
+  end
+
   describe "starting a dm" do
     test "picking a colleague I have never messaged creates and opens a dm", %{conn: conn} do
       me = user_fixture()

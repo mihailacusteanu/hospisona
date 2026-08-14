@@ -255,4 +255,66 @@ defmodule Hospisona.ChatTest do
       end
     end
   end
+
+  describe "list_conversations/1" do
+    test "returns the public channel first, then my dm conversations" do
+      alice = user_fixture()
+      bob = user_fixture()
+      dm = conversation_fixture([alice, bob])
+      {:ok, channel} = Chat.join_public_channel(alice)
+
+      assert [%{conversation: first}, %{conversation: second}] =
+               Chat.list_conversations(user_scope_fixture(alice))
+
+      assert first.id == channel.id
+      assert second.id == dm.id
+    end
+
+    test "includes the last message and the colleague on the other side of each dm" do
+      alice = user_fixture()
+      bob = user_fixture()
+      dm = conversation_fixture([alice, bob])
+
+      {:ok, _older} = Chat.send_message(user_scope_fixture(alice), dm, %{body: "table 4 is up"})
+      {:ok, newer} = Chat.send_message(user_scope_fixture(bob), dm, %{body: "on my way"})
+
+      assert [%{last_message: last_message, other_user: other_user}] =
+               Chat.list_conversations(user_scope_fixture(alice))
+
+      assert last_message.id == newer.id
+      assert last_message.body == "on my way"
+      assert other_user.id == bob.id
+    end
+
+    test "a conversation without messages has no last message" do
+      alice = user_fixture()
+      conversation_fixture([alice, user_fixture()])
+
+      assert [%{last_message: nil}] = Chat.list_conversations(user_scope_fixture(alice))
+    end
+
+    test "does not include other people's dms" do
+      alice = user_fixture()
+      conversation_fixture([user_fixture(), user_fixture()])
+
+      assert Chat.list_conversations(user_scope_fixture(alice)) == []
+    end
+
+    test "orders dms by most recent message first" do
+      alice = user_fixture()
+      bob = user_fixture()
+      carol = user_fixture()
+      bob_dm = conversation_fixture([alice, bob])
+      carol_dm = conversation_fixture([alice, carol])
+
+      {:ok, _} = Chat.send_message(user_scope_fixture(bob), bob_dm, %{body: "first"})
+      {:ok, _} = Chat.send_message(user_scope_fixture(carol), carol_dm, %{body: "second"})
+
+      assert [%{conversation: first}, %{conversation: second}] =
+               Chat.list_conversations(user_scope_fixture(alice))
+
+      assert first.id == carol_dm.id
+      assert second.id == bob_dm.id
+    end
+  end
 end

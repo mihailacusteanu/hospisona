@@ -17,31 +17,37 @@ defmodule HospisonaWeb.ChatLive do
 
         <div class="mt-6 grid grid-cols-1 gap-6 md:grid-cols-[15rem_1fr]">
           <aside>
-            <div :if={@public_channel} class="mb-6">
+            <div :if={@conversations != []} class="mb-6">
               <h2 class="mb-2 text-xs font-semibold uppercase tracking-wide text-base-content/60">
-                Channels
+                Conversations
               </h2>
-              <.link
-                id="public-channel"
-                patch={~p"/chat/#{@public_channel.id}"}
-                class={[
-                  "block w-full rounded-lg px-3 py-2 text-left transition-colors cursor-pointer",
-                  "hover:bg-base-200",
-                  if(@conversation && @conversation.id == @public_channel.id,
-                    do: "bg-base-200 font-semibold",
-                    else: "bg-transparent"
-                  )
-                ]}
-              >
-                <span class="block truncate text-sm"># Everyone</span>
-                <span class="block truncate text-xs text-base-content/60">
-                  The whole team, in one place
-                </span>
-              </.link>
+              <ul id="conversation-list" class="space-y-1">
+                <li :for={entry <- @conversations}>
+                  <.link
+                    id={conversation_dom_id(entry.conversation)}
+                    patch={~p"/chat/#{entry.conversation.id}"}
+                    class={[
+                      "block w-full rounded-lg px-3 py-2 text-left transition-colors cursor-pointer",
+                      "hover:bg-base-200",
+                      if(@conversation && @conversation.id == entry.conversation.id,
+                        do: "bg-base-200 font-semibold",
+                        else: "bg-transparent"
+                      )
+                    ]}
+                  >
+                    <span class="block truncate text-sm">
+                      {conversation_title(entry.conversation, entry.other_user)}
+                    </span>
+                    <span class="block truncate text-xs text-base-content/60">
+                      {message_preview(entry.last_message)}
+                    </span>
+                  </.link>
+                </li>
+              </ul>
             </div>
 
             <h2 class="mb-2 text-xs font-semibold uppercase tracking-wide text-base-content/60">
-              Colleagues
+              Start a dm
             </h2>
             <ul id="colleagues" class="space-y-1">
               <li :for={colleague <- @colleagues}>
@@ -52,11 +58,7 @@ defmodule HospisonaWeb.ChatLive do
                   phx-value-user-id={colleague.id}
                   class={[
                     "w-full rounded-lg px-3 py-2 text-left transition-colors cursor-pointer",
-                    "hover:bg-base-200",
-                    if(@other_user && @other_user.id == colleague.id,
-                      do: "bg-base-200 font-semibold",
-                      else: "bg-transparent"
-                    )
+                    "hover:bg-base-200 bg-transparent"
                   ]}
                 >
                   <span class="block truncate text-sm">
@@ -148,7 +150,8 @@ defmodule HospisonaWeb.ChatLive do
     {:ok,
      socket
      |> assign(colleagues: colleagues, conversation: nil, other_user: nil)
-     |> assign(public_channel: Chat.get_public_channel(), user_names: user_names)
+     |> assign(user_names: user_names)
+     |> assign_conversations()
      |> assign(:message_form, new_message_form())
      |> stream(:messages, [])}
   end
@@ -169,6 +172,7 @@ defmodule HospisonaWeb.ChatLive do
     {:noreply,
      socket
      |> assign(conversation: conversation, other_user: other_user)
+     |> assign_conversations()
      |> assign(:message_form, new_message_form())
      |> stream(:messages, Chat.list_messages(scope, conversation), reset: true)}
   end
@@ -198,6 +202,7 @@ defmodule HospisonaWeb.ChatLive do
         {:noreply,
          socket
          |> assign(:message_form, new_message_form())
+         |> assign_conversations()
          |> stream_insert(:messages, message)}
 
       {:error, %Ecto.Changeset{} = changeset} ->
@@ -211,15 +216,28 @@ defmodule HospisonaWeb.ChatLive do
   @impl true
   def handle_info({:new_message, %Message{} = message}, socket) do
     if socket.assigns.conversation && message.conversation_id == socket.assigns.conversation.id do
-      {:noreply, stream_insert(socket, :messages, message)}
+      {:noreply,
+       socket
+       |> assign_conversations()
+       |> stream_insert(:messages, message)}
     else
       {:noreply, socket}
     end
   end
 
+  defp assign_conversations(socket) do
+    assign(socket, :conversations, Chat.list_conversations(socket.assigns.current_scope))
+  end
+
   defp new_message_form do
     to_form(Chat.change_message(%Message{}))
   end
+
+  defp conversation_dom_id(%{type: :channel}), do: "public-channel"
+  defp conversation_dom_id(%{id: id}), do: "conversation-#{id}"
+
+  defp message_preview(nil), do: "No messages yet"
+  defp message_preview(message), do: message.body
 
   defp conversation_title(%{type: :channel}, _other_user), do: "# Everyone"
 
