@@ -54,6 +54,7 @@ defmodule HospisonaWeb.Router do
       on_mount: [{HospisonaWeb.UserAuth, :require_authenticated}] do
       live "/feed", FeedLive
       live "/chat", ChatLive
+      live "/kudos", KudosBoardLive
       live "/users/settings", UserLive.Settings, :edit
       live "/users/settings/confirm-email/:token", UserLive.Settings, :confirm_email
     end

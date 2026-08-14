@@ -21,7 +21,8 @@ defmodule HospisonaWeb.UserSessionControllerTest do
       assert redirected_to(conn) == ~p"/feed"
 
       # Now do a logged in request and assert on the menu
-      conn = get(conn, ~p"/")
+      # (the root path lands logged in users on the feed)
+      conn = get(conn, ~p"/feed")
       response = html_response(conn, 200)
       assert response =~ user.email
       assert response =~ ~p"/users/settings"
@@ -85,7 +86,8 @@ defmodule HospisonaWeb.UserSessionControllerTest do
       assert redirected_to(conn) == ~p"/feed"
 
       # Now do a logged in request and assert on the menu
-      conn = get(conn, ~p"/")
+      # (the root path lands logged in users on the feed)
+      conn = get(conn, ~p"/feed")
       response = html_response(conn, 200)
       assert response =~ user.email
       assert response =~ ~p"/users/settings"
@@ -109,7 +111,8 @@ defmodule HospisonaWeb.UserSessionControllerTest do
       assert Accounts.get_user!(user.id).confirmed_at
 
       # Now do a logged in request and assert on the menu
-      conn = get(conn, ~p"/")
+      # (the root path lands logged in users on the feed)
+      conn = get(conn, ~p"/feed")
       response = html_response(conn, 200)
       assert response =~ user.email
       assert response =~ ~p"/users/settings"

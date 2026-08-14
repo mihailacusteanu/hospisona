@@ -35,30 +35,61 @@ defmodule HospisonaWeb.Layouts do
 
   def app(assigns) do
     ~H"""
-    <header class="navbar px-4 sm:px-6 lg:px-8">
-      <div class="flex-1">
-        <a href="/" class="flex-1 flex w-fit items-center gap-2">
-          <img src={~p"/images/logo.svg"} width="36" />
-          <span class="text-sm font-semibold">v{Application.spec(:phoenix, :vsn)}</span>
-        </a>
-      </div>
-      <div class="flex-none">
-        <ul class="flex flex-column px-1 space-x-4 items-center">
-          <li>
-            <a href="https://phoenixframework.org/" class="btn btn-ghost">Website</a>
-          </li>
-          <li>
-            <a href="https://github.com/phoenixframework/phoenix" class="btn btn-ghost">GitHub</a>
-          </li>
-          <li>
-            <.theme_toggle />
-          </li>
-          <li>
-            <a href="https://phoenix.hexdocs.pm/overview.html" class="btn btn-primary">
-              Get Started <span aria-hidden="true">&rarr;</span>
-            </a>
-          </li>
-        </ul>
+    <header class="sticky top-0 z-10 flex items-center gap-6 border-b border-base-300 bg-base-100/90 px-4 py-3 backdrop-blur sm:px-6 lg:px-8">
+      <a href="/" class="flex w-fit items-center gap-2">
+        <img src={~p"/images/logo.svg"} width="28" alt="" />
+        <span class="text-base font-semibold tracking-tight">Hospisona</span>
+      </a>
+
+      <nav :if={@current_scope} aria-label="Main" class="flex items-center gap-1">
+        <.link
+          navigate={~p"/feed"}
+          class="rounded-md px-3 py-1.5 text-sm font-medium transition-colors hover:bg-base-200"
+        >
+          Feed
+        </.link>
+        <.link
+          navigate={~p"/chat"}
+          class="rounded-md px-3 py-1.5 text-sm font-medium transition-colors hover:bg-base-200"
+        >
+          Chat
+        </.link>
+        <.link
+          navigate={~p"/kudos"}
+          class="rounded-md px-3 py-1.5 text-sm font-medium transition-colors hover:bg-base-200"
+        >
+          Kudos board
+        </.link>
+      </nav>
+
+      <ul :if={@current_scope} class="ml-auto flex items-center gap-3">
+        <li class="hidden text-sm text-base-content/70 sm:block">
+          {@current_scope.user.email}
+        </li>
+        <li>
+          <.link
+            href={~p"/users/settings"}
+            class="text-sm transition-colors hover:text-base-content/70"
+          >
+            Settings
+          </.link>
+        </li>
+        <li>
+          <.link
+            href={~p"/users/log-out"}
+            method="delete"
+            class="rounded-md border border-base-300 px-3 py-1.5 text-sm font-medium transition-colors hover:bg-base-200"
+          >
+            Log out
+          </.link>
+        </li>
+        <li>
+          <.theme_toggle />
+        </li>
+      </ul>
+
+      <div :if={is_nil(@current_scope)} class="ml-auto">
+        <.theme_toggle />
       </div>
     </header>
 
